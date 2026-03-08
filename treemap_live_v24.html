@@ -1,0 +1,2606 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portefeuille</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inconsolata:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --phi: 1.618;
+  --bg:       #f5f0e8;
+  --surface:  #ede8de;
+  --card:     #e8e2d6;
+  --border:   #d4cdbf;
+  --border2:  #c5bfb3;
+  --ink:      #2c2820;
+  --ink2:     #5a5248;
+  --ink3:     #8a8278;
+  --ink4:     #b0a898;
+
+  /* Palette douce — pertes */
+  --loss-5: #c4756a;   /* >-50% */
+  --loss-4: #cc8c7e;   /* >-20% */
+  --loss-3: #d4a090;   /* >-10% */
+  --loss-2: #dbb5a8;   /* >-5%  */
+  --loss-1: #e2c8be;   /* >-2%  */
+  /* Neutre */
+  --neutral: #d6d0c6;
+  /* Gains */
+  --gain-1:  #b8c9b0;  /* <+5%  */
+  --gain-2:  #9ab89e;  /* <+15% */
+  --gain-3:  #7fa98a;  /* <+30% */
+  --gain-4:  #659a74;  /* <+60% */
+  --gain-5:  #4d8a60;  /* >+60% */
+
+  --accent:  #7a6a52;
+  --gold:    #a08858;
+}
+
+html, body {
+  height: 100%; overflow: hidden;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Inconsolata', monospace;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 28px 10px;
+  overflow: hidden;
+  gap: 0;
+}
+
+/* subtle grain */
+body::before {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.6;
+}
+
+* { position: relative; z-index: 1; }
+
+/* ── HEADER ── */
+header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border2);
+  flex-shrink: 0;
+}
+
+.brand {}
+.brand h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 30px; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--ink);
+  line-height: 1;
+}
+.brand h1 em { font-style: italic; font-weight: 400; color: var(--gold); }
+.brand p {
+  font-size: 16px; color: var(--ink3); letter-spacing: 0.15em;
+  text-transform: uppercase; margin-top: 6px;
+}
+
+.header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+
+.status-badge {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 2px; padding: 5px 12px;
+  font-size: 16px; color: var(--ink3); letter-spacing: 0.08em;
+}
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink4); flex-shrink: 0; }
+.status-badge.loading .status-dot { background: #c8a84a; animation: pulse 1s infinite; }
+.status-badge.live    .status-dot { background: #6a9e78; animation: pulse 2.5s infinite; }
+.status-badge.partial .status-dot { background: #c4956a; animation: pulse 1.5s infinite; }
+.status-badge.error   .status-dot { background: var(--loss-4); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+/* ── LEGEND ── */
+.legend { display: flex; align-items: center; gap: 8px; }
+.legend-label { font-size: 14px; color: var(--ink3); text-transform: uppercase; letter-spacing: 0.12em; }
+.legend-swatches { display: flex; gap: 3px; align-items: center; }
+.ls {
+  width: 28px; height: 14px; border-radius: 1px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; color: rgba(44,40,32,0.65); font-weight: 500;
+  border: 1px solid rgba(0,0,0,0.06);
+}
+
+/* ── STATS ── */
+.stats-row { display: flex; gap: 3px; margin-bottom: 10px; flex-shrink: 0; }
+.stat-card {
+  background: var(--card); border: 1px solid var(--border);
+  padding: 8px 16px; flex: 1;
+  border-radius: 2px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.stat-label { font-size: 14px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--ink3); }
+.stat-value {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 25px; font-weight: 500; line-height: 1; color: var(--ink);
+}
+.stat-value.pos { color: #4a7a5a; }
+.stat-value.neg { color: #a05848; }
+.stat-sub { font-size: 16px; color: var(--ink3); }
+
+.privacy-btn {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.15);
+  color: var(--ink2);
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.privacy-btn:hover { background: rgba(255,255,255,0.12); }
+.privacy-btn.active {
+  background: rgba(255,200,0,0.18);
+  border-color: rgba(255,200,0,0.5);
+  color: #ffc800;
+}
+/* ── PRIVACY MODE ── */
+/* Privacy : les éléments texte sont floutés SANS laisser voir la couleur */
+body.privacy-mode .privacy-value {
+  filter: blur(8px);
+  user-select: none; pointer-events: none;
+  transition: filter 0.3s;
+}
+body.privacy-mode .privacy-value:hover { filter: blur(8px); }
+body.privacy-mode .privacy-card .stat-value,
+body.privacy-mode .privacy-card .stat-sub {
+  filter: blur(8px); user-select:none; pointer-events:none;
+}
+/* P&L latent : neutraliser la couleur verte/rouge derrière le blur
+   On force la couleur du texte à la couleur neutre du fond
+   avant d'appliquer le blur — l'œil ne peut plus deviner pos/neg */
+body.privacy-mode #s-pnl {
+  color: var(--ink3) !important;
+}
+/* Idem pour le P&L dans les tooltips */
+body.privacy-mode .privacy-value .pos,
+body.privacy-mode .privacy-value .neg {
+  color: var(--ink3) !important;
+}
+/* Les cases du treemap en privacy : on neutralise la couleur en superposant
+   un calque opaque couleur-fond, puis on floute le texte */
+
+/* Masquer bouton privacy en mode public */
+body.public-mode #privacyBtn { display: none !important; }
+body.public-mode .debug-toggle { display: none !important; }
+/* ── MODAL LIQUIDITÉS ── */
+.liq-modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(10,8,5,0.75);
+  backdrop-filter: blur(4px);
+  z-index: 9999;
+  align-items: center; justify-content: center;
+}
+.liq-modal-overlay.open { display: flex; }
+.liq-modal {
+  background: #2a2620;
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 14px; padding: 28px 32px; min-width: 360px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.7), 0 2px 8px rgba(0,0,0,0.5);
+  color: #f0ebe0;
+}
+.liq-modal h3 {
+  margin: 0 0 20px; font-size: 21px; font-weight: 600;
+  color: #f0ebe0; letter-spacing: 0.05em;
+  display: flex; align-items: center; gap: 8px;
+}
+.liq-modal-row {
+  display: flex; gap: 12px; align-items: center; margin-bottom: 14px;
+}
+.liq-modal label {
+  font-size: 17px; color: #b8b0a0; width: 40px; font-weight: 500; letter-spacing: 0.08em;
+}
+.liq-modal input {
+  flex: 1; background: #1a1814;
+  border: 1px solid rgba(255,255,255,0.2);
+  color: #f0ebe0; border-radius: 8px; padding: 9px 13px;
+  font-size: 20px; font-family: 'Inconsolata', monospace;
+  outline: none; transition: border-color 0.2s;
+}
+.liq-modal input:focus { border-color: rgba(180,160,100,0.7); }
+.liq-modal select {
+  background: #1a1814;
+  border: 1px solid rgba(255,255,255,0.2);
+  color: #f0ebe0; border-radius: 8px; padding: 9px 10px;
+  font-size: 17px; width: 78px; cursor: pointer; outline: none;
+}
+.liq-modal-divider {
+  border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 4px 0 16px;
+}
+.liq-modal-btns {
+  display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;
+}
+.liq-modal-btns button {
+  border-radius: 8px; padding: 9px 22px; font-size: 18px;
+  cursor: pointer; border: none; font-weight: 500; transition: all 0.2s;
+}
+.liq-btn-cancel {
+  background: rgba(255,255,255,0.1); color: #b8b0a0;
+}
+.liq-btn-cancel:hover { background: rgba(255,255,255,0.16); }
+.liq-btn-ok {
+  background: #8a7a52; color: #fff;
+}
+.liq-btn-ok:hover { background: #9a8a62; }
+#sc-liq { cursor: pointer; transition: background 0.2s; }
+#sc-liq:hover { background: rgba(255,255,255,0.05); border-radius: 8px; }
+/* ── TOOLBAR ── */
+.toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-shrink: 0; }
+.filter-btn {
+  background: transparent; border: 1px solid var(--border2);
+  border-radius: 2px; color: var(--ink3);
+  font-family: 'Inconsolata', monospace; font-size: 16px;
+  text-transform: uppercase; letter-spacing: 0.1em;
+  padding: 5px 16px; cursor: pointer; transition: all 0.2s;
+}
+.filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+.filter-btn.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+
+.color-toggle {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 16px; color: var(--ink3); cursor: pointer;
+  user-select: none; letter-spacing: 0.08em;
+}
+.toggle-track {
+  width: 30px; height: 15px; border-radius: 8px;
+  background: var(--card); border: 1px solid var(--border2);
+  position: relative; transition: background 0.25s;
+}
+.toggle-thumb {
+  position: absolute; top: 2px; left: 2px;
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--ink4); transition: all 0.25s;
+}
+.color-toggle.on .toggle-track { background: var(--accent); border-color: var(--accent); }
+.color-toggle.on .toggle-thumb { left: 17px; background: var(--bg); }
+
+.refresh-btn {
+  background: transparent; border: 1px solid var(--border2);
+  border-radius: 2px; color: var(--ink3);
+  font-family: 'Inconsolata', monospace; font-size: 16px;
+  letter-spacing: 0.08em; padding: 5px 14px;
+  cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; gap: 6px;
+}
+.refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+.refresh-icon { display: inline-block; }
+.refresh-btn.spinning .refresh-icon { animation: spin 0.8s linear infinite; }
+@keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+.spacer { flex: 1; }
+.last-update { font-size: 14px; color: var(--ink4); letter-spacing: 0.06em; font-style: italic; }
+.debug-toggle { font-size: 14px; color: var(--ink4); cursor: pointer; letter-spacing: 0.06em; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── LOG ── */
+.log-panel {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 2px; padding: 8px 12px; margin-bottom: 12px;
+  font-size: 16px; color: var(--ink3); max-height: 70px;
+  overflow-y: auto; display: none;
+}
+.log-panel.visible { display: block; }
+.log-line { margin-bottom: 2px; }
+.log-line.ok  { color: #5a8a6a; }
+.log-line.err { color: #a06858; }
+
+/* ── TREEMAP ── */
+#treemap-container {
+  width: 100%; height: 100%;
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.skeleton-overlay {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; background: var(--surface); z-index: 20; transition: opacity 0.4s;
+}
+.skeleton-overlay.hidden { opacity: 0; pointer-events: none; }
+.sk-spinner {
+  width: 32px; height: 32px; border: 1.5px solid var(--border2);
+  border-top-color: var(--gold); border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+.sk-text { font-size: 18px; color: var(--ink3); letter-spacing: 0.1em; }
+.sk-progress { width: 180px; height: 1px; background: var(--border); overflow: hidden; }
+.sk-bar { height: 100%; background: var(--gold); width: 0%; transition: width 0.3s; }
+
+/* ── CELLS ── */
+.cell {
+  position: absolute;
+  border: 1.5px solid var(--bg);
+  border-radius: 2px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  cursor: pointer; overflow: hidden; padding: 5px;
+  transition: filter 0.18s;
+  animation: fadeIn 0.4s ease both;
+}
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+.cell:hover { filter: brightness(1.06) saturate(1.15); z-index: 10; }
+.cell:hover::after {
+  content: ''; position: absolute; inset: 0;
+  border: 1.5px solid rgba(44,40,32,0.25);
+  border-radius: 2px; pointer-events: none;
+}
+
+.cell-ticker {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 600; color: rgba(44,40,32,0.88);
+  text-align: center; line-height: 1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%;
+}
+.cell-pct {
+  font-family: 'Inconsolata', monospace;
+  font-weight: 400; font-size: 16px;
+  color: rgba(44,40,32,0.65); text-align: center;
+  line-height: 1; margin-top: 3px;
+}
+.cell-val {
+  font-family: 'Inconsolata', monospace;
+  font-weight: 300; font-size: 14px; font-style: italic;
+  color: rgba(44,40,32,0.42); text-align: center;
+  margin-top: 2px; line-height: 1;
+}
+.cell-weight {
+  font-family: 'Inconsolata', monospace;
+  font-weight: 500; font-size: 13px;
+  color: rgba(44,40,32,0.50); text-align: center;
+  margin-top: 3px; line-height: 1;
+  letter-spacing: 0.04em;
+  background: rgba(44,40,32,0.07);
+  border-radius: 2px; padding: 1px 4px;
+}
+/* PEA : subtil liseré doré */
+.pea-ring { box-shadow: inset 0 0 0 1.5px rgba(160,136,88,0.45); }
+
+/* ── BARRE INVEST INITIAL vs ACTUEL ── */
+/* Zone GAIN (au-dessus de la ligne) : bleu apaisant */
+.cell-gain-zone {
+  position: absolute;
+  top: 0; left: 0; width: 100%;
+  background: rgba(90, 140, 200, 0.22);
+  pointer-events: none;
+  border-radius: 2px 2px 0 0;
+}
+/* Zone PERTE (bas de la case) : jaune doux */
+.cell-loss-zone {
+  position: absolute;
+  bottom: 0; left: 0; width: 100%;
+  background: rgba(210, 185, 80, 0.28);
+  pointer-events: none;
+  border-radius: 0 0 2px 2px;
+}
+/* Trait de séparation invest initial / plus-value */
+.cell-invest-line {
+  position: absolute;
+  left: 0; right: 0;
+  height: 1.5px;
+  background: rgba(44,40,32,0.22);
+  pointer-events: none;
+}
+
+/* ── ONGLETS VUES ── */
+.views-block {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
+  margin-bottom: 8px;
+}
+.view-tabs {
+  display: flex; gap: 2px; margin-bottom: 8px; flex-shrink: 0;
+}
+.view-tab {
+  background: transparent; border: 1px solid var(--border2);
+  border-radius: 2px 2px 0 0; border-bottom: none;
+  color: var(--ink3); font-family: 'Inconsolata', monospace;
+  font-size: 16px; text-transform: uppercase; letter-spacing: 0.1em;
+  padding: 5px 18px; cursor: pointer; transition: all 0.2s;
+  position: relative;
+}
+.view-tab:hover { color: var(--accent); border-color: var(--accent); }
+.view-tab.active {
+  background: var(--surface); color: var(--ink);
+  border-color: var(--border2);
+  border-bottom: 1px solid var(--surface);
+  margin-bottom: -1px; z-index: 2;
+}
+.view-panel {
+  display: none; flex: 1; min-height: 0;
+  border: 1px solid var(--border2); border-radius: 0 2px 2px 2px;
+  background: var(--surface); overflow: hidden; position: relative;
+}
+.view-panel.active { display: flex; flex-direction: column; }
+
+/* Camembert */
+#pie-container {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  padding: 12px; gap: 24px; min-height: 0;
+}
+#pie-svg { flex-shrink: 0; }
+.pie-legend {
+  display: flex; flex-direction: column; gap: 5px;
+  overflow-y: auto; max-height: 100%;
+  font-family: 'Inconsolata', monospace; font-size: 16px;
+  padding-right: 4px;
+}
+.pie-legend-item {
+  display: flex; align-items: center; gap: 8px;
+  cursor: pointer; padding: 2px 4px; border-radius: 2px;
+  transition: background 0.15s;
+}
+.pie-legend-item:hover { background: var(--card); }
+.pie-legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.pie-legend-name { color: var(--ink2); flex: 1; }
+.pie-legend-pct  { color: var(--ink3); min-width: 38px; text-align: right; }
+.pie-legend-val  { color: var(--ink4); min-width: 70px; text-align: right; font-style: italic; }
+/* Privacy : masquer les montants dans la légende camembert */
+body.privacy-mode .pie-legend-val { filter: blur(7px); user-select:none; pointer-events:none; }
+
+/* Secteurs */
+#sector-container {
+  flex: 1; min-height: 0; position: relative;
+  width: 100%; height: 100%;
+}
+#sector-treemap { width: 100%; height: 100%; position: relative; }
+
+.sector-cell {
+  position: absolute; border: 2px solid var(--bg);
+  border-radius: 2px; overflow: hidden;
+  cursor: default; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; padding: 6px;
+  animation: fadeIn 0.4s ease both;
+}
+.sector-cell-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 600; color: rgba(44,40,32,0.85);
+  text-align: center; line-height: 1.1;
+}
+.sector-cell-val {
+  font-family: 'Inconsolata', monospace;
+  font-size: 14px; color: rgba(44,40,32,0.5);
+  margin-top: 4px; text-align: center;
+}
+.sector-cell-pct {
+  font-family: 'Inconsolata', monospace;
+  font-size: 16px; color: rgba(44,40,32,0.65);
+  margin-top: 2px; text-align: center;
+}
+#tooltip {
+  position: fixed;
+  background: #f0ebe0; border: 1px solid var(--border2);
+  border-radius: 3px; padding: 14px 18px;
+  pointer-events: none; opacity: 0;
+  transition: opacity 0.12s; z-index: 1000; min-width: 210px;
+  box-shadow: 0 8px 32px rgba(44,40,32,0.14);
+  font-family: 'Inconsolata', monospace;
+}
+#tooltip.visible { opacity: 1; }
+.tt-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-bottom: 10px; padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.tt-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 600; font-size: 19px; color: var(--ink);
+}
+.tt-poche {
+  font-size: 14px; color: var(--ink3);
+  background: var(--card); padding: 2px 8px;
+  border-radius: 1px; letter-spacing: 0.08em;
+}
+.tt-row {
+  display: flex; justify-content: space-between; gap: 14px;
+  font-size: 18px; color: var(--ink3); margin-bottom: 3px;
+}
+.tt-row span:last-child { color: var(--ink); }
+.tt-row .pos { color: #4a7a5a; font-weight: 500; }
+.tt-row .neg { color: #a05848; font-weight: 500; }
+.tt-divider { border: none; border-top: 1px solid var(--border); margin: 8px 0; }
+.tt-badge { font-size: 14px; letter-spacing: 0.1em; text-align: right; margin-top: 7px; }
+.tt-badge.live   { color: #5a8a6a; }
+.tt-badge.static { color: var(--ink4); }
+.tt-link {
+  margin-top: 8px; font-size: 16px; color: var(--accent);
+  letter-spacing: 0.06em; text-align: center;
+  border-top: 1px solid var(--border);
+  padding-top: 7px;
+  font-style: italic;
+}
+/* ── RATIOS FINANCIERS dans tooltip ── */
+.tt-ratios {
+  margin-top: 10px; padding-top: 8px;
+  border-top: 1px solid rgba(44,40,32,0.2);
+}
+.tt-ratios-title {
+  font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em;
+  color: #6a6258; margin-bottom: 7px; font-weight: 600;
+}
+.tt-ratio-grid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 5px 6px;
+}
+.tt-ratio-item {
+  display: flex; flex-direction: column; gap: 2px;
+  background: rgba(44,40,32,0.06);
+  border-radius: 5px; padding: 5px 7px;
+  border: 1px solid rgba(44,40,32,0.12);
+}
+.tt-ratio-label {
+  font-size: 10px;
+  color: #5a5248;           /* was ink4 ~40% → now 65% dark, bien lisible */
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tt-ratio-val {
+  font-size: 14px; font-weight: 700; font-family: 'Inconsolata', monospace;
+  line-height: 1.2;
+}
+.tt-ratio-val.ratio-good    { color: #2e6e44; }
+.tt-ratio-val.ratio-bad     { color: #9a3828; }
+.tt-ratio-val.ratio-neutral { color: #2c2820; }
+.tt-ratio-val.ratio-na      { color: #8a8278; font-weight: 400; font-size: 12px; font-style: italic; }
+
+/* ── EXPOSITION FX ── */
+#fx-container {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 20px 30px; gap: 20px; overflow-y: auto;
+}
+.fx-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 21px; color: var(--ink3);
+  text-transform: uppercase; letter-spacing: 0.14em;
+  align-self: flex-start;
+}
+.fx-rows { width: 100%; max-width: 700px; display: flex; flex-direction: column; gap: 10px; }
+.fx-row {
+  display: flex; align-items: center; gap: 14px;
+}
+.fx-name {
+  font-family: 'Inconsolata', monospace;
+  font-size: 18px; font-weight: 500; color: var(--ink2);
+  width: 36px; flex-shrink: 0; letter-spacing: 0.06em;
+}
+.fx-bar-wrap {
+  flex: 1; height: 22px; background: var(--card);
+  border-radius: 2px; overflow: hidden; position: relative;
+}
+.fx-bar {
+  height: 100%; border-radius: 2px;
+  transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+  position: relative;
+}
+.fx-bar-label {
+  position: absolute; right: 8px; top: 50%;
+  transform: translateY(-50%);
+  font-family: 'Inconsolata', monospace;
+  font-size: 16px; color: rgba(44,40,32,0.75);
+  white-space: nowrap; font-weight: 500;
+}
+.fx-val {
+  font-family: 'Inconsolata', monospace;
+  font-size: 16px; color: var(--ink3);
+  width: 80px; text-align: right; flex-shrink: 0;
+}
+.fx-pct {
+  font-family: 'Inconsolata', monospace;
+  font-size: 18px; color: var(--ink2); font-weight: 500;
+  width: 46px; text-align: right; flex-shrink: 0;
+}
+.fx-colors { "--eur":"#9ab89e","--usd":"#8ba8c4","--cad":"#c4a882","--nok":"#b0a0c8","--hkd":"#c8b890","--dkk":"#a8c0b8" }
+
+/* ── BACKTEST ── */
+#panel-backtest {
+  flex-direction: column !important;
+  gap: 0;
+}
+#backtest-controls {
+  display: flex; align-items: center; gap: 16px;
+  padding: 10px 16px; border-bottom: 1px solid var(--border);
+  flex-shrink: 0; flex-wrap: wrap;
+}
+.bt-label {
+  font-size: 14px; text-transform: uppercase; letter-spacing: 0.14em;
+  color: var(--ink3); flex-shrink: 0;
+}
+.bt-period-group, .bt-bench-group {
+  display: flex; align-items: center; gap: 4px;
+}
+.bt-btn, .bt-bench {
+  background: transparent; border: 1px solid var(--border2);
+  border-radius: 2px; color: var(--ink3);
+  font-family: 'Inconsolata', monospace; font-size: 16px;
+  letter-spacing: 0.06em; padding: 4px 10px;
+  cursor: pointer; transition: all 0.18s;
+}
+.bt-btn:hover, .bt-bench:hover { border-color: var(--accent); color: var(--accent); }
+.bt-btn.active, .bt-bench.active {
+  background: var(--accent); color: var(--bg); border-color: var(--accent);
+}
+.bt-status { font-size: 14px; color: var(--ink4); font-style: italic; margin-left: auto; }
+#backtest-chart-wrap {
+  flex: 1; min-height: 0; position: relative;
+  padding: 12px 16px 4px;
+}
+#backtest-svg { width: 100%; height: 100%; overflow: visible; }
+#bt-legend {
+  display: flex; gap: 20px; padding: 6px 16px 8px;
+  flex-shrink: 0; border-top: 1px solid var(--border);
+}
+.bt-legend-item {
+  display: flex; align-items: center; gap: 7px;
+  font-family: 'Inconsolata', monospace; font-size: 16px; color: var(--ink3);
+  cursor: pointer;
+}
+.bt-legend-line {
+  width: 24px; height: 2px; border-radius: 1px; flex-shrink: 0;
+}
+.bt-legend-val { font-weight: 500; margin-left: 4px; }
+/* Crosshair + tooltip backtest */
+.bt-crosshair {
+  position: absolute; top: 12px; bottom: 4px;
+  width: 1px; background: rgba(44,40,32,0.2);
+  pointer-events: none; display: none;
+}
+.bt-tooltip {
+  position: absolute; background: #f0ebe0;
+  border: 1px solid var(--border2); border-radius: 3px;
+  padding: 8px 12px; pointer-events: none;
+  font-family: 'Inconsolata', monospace; font-size: 16px;
+  display: none; z-index: 10; min-width: 160px;
+  box-shadow: 0 4px 16px rgba(44,40,32,0.1);
+}
+.bt-tt-row { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 2px; }
+.bt-tt-row span:first-child { color: var(--ink3); }
+.bt-tt-row span:last-child  { font-weight: 500; }
+
+/* Bouton fermer tooltip mobile */
+@media (max-width: 767px) {
+  .tt-close-btn { display: block !important; }
+}
+/* ── FOOTER ── */
+footer {
+  margin-top: 6px; padding-top: 6px;
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 14px; color: var(--ink4); letter-spacing: 0.1em;
+  flex-shrink: 0;
+}
+footer span { font-style: italic; }
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE MOBILE  ≤ 767px
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+
+  /* ── Layout global ── */
+  html, body { overflow: auto; }
+  body {
+    display: block !important;
+    padding: 0 !important;
+  }
+  #app {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  /* ── Header simplifié ── */
+  header {
+    padding: 10px 12px 8px;
+    flex-direction: column; align-items: flex-start; gap: 4px;
+  }
+  header .brand h1 { font-size: 22px; }
+  header .brand p  { font-size: 11px; }
+  header .header-right { display: none; }  /* légende cachée */
+
+  /* ── Stat cards : 2 colonnes compactes, masquer best/worst ── */
+  .stats-row {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px 10px;
+    overflow: visible;
+  }
+  /* Masquer meilleure/pire ligne sur mobile */
+  #sc-best, #sc-worst { display: none !important; }
+  .stat-card {
+    padding: 6px 10px !important;
+    min-width: 0;
+  }
+  .stat-value { font-size: 13px !important; line-height: 1.2; }
+  .stat-label { font-size: 9px !important; letter-spacing: 0.08em; }
+  .stat-sub   { font-size: 9px !important; }
+
+  /* ── Toolbar compacte ── */
+  .toolbar {
+    padding: 6px 10px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .filter-btn { padding: 6px 12px; font-size: 13px; }
+  .refresh-btn { padding: 6px 10px; font-size: 13px; }
+  .privacy-btn { padding: 6px 10px; font-size: 13px; }
+  .color-toggle span { font-size: 12px; }
+  .last-update { font-size: 10px; }
+  .debug-toggle { display: none; }
+  .spacer { display: none; }
+
+  /* ── View tabs scrollables ── */
+  .view-tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 0 10px;
+  }
+  .view-tabs::-webkit-scrollbar { display: none; }
+  .view-tab {
+    flex-shrink: 0;
+    padding: 10px 14px;
+    font-size: 13px;
+    min-height: 44px; /* zone tactile */
+  }
+
+  /* ── Panels : hauteur fixe absolue sur mobile ── */
+  .views-block {
+    height: auto !important;
+    min-height: 0 !important;
+    flex: none !important;
+    display: block !important;
+  }
+  .view-panel {
+    height: auto !important;
+    min-height: 0 !important;
+    display: none !important;
+    overflow: visible !important;
+  }
+  .view-panel.active {
+    display: block !important;
+    height: auto !important;
+  }
+  /* ── Treemap mobile : scrollable, hauteur dynamique ── */
+  #panel-treemap.active {
+    height: auto !important;
+    min-height: 500px !important;
+    max-height: none !important;
+    display: block !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  #treemap-container {
+    position: relative !important;
+    width: 100% !important;
+    /* hauteur fixée par JS via setPhiHeight() */
+  }
+  /* Cellules min-size sur mobile */
+  .cell { min-width: 60px !important; min-height: 55px !important; }
+  .cell-ticker { font-size: 13px !important; }
+  .cell-pct    { font-size: 11px !important; }
+
+  /* ── Pie : taille réduite ── */
+  #pie-container { flex-direction: column !important; }
+  #pie-svg { width: 240px !important; height: 240px !important; }
+
+
+
+  /* ── FX : texte plus compact ── */
+  .fx-val  { width: 60px; font-size: 13px; }
+  .fx-pct  { width: 38px; font-size: 13px; }
+  .fx-bar-label { font-size: 12px; }
+
+  /* ── Backtest ── */
+  #panel-backtest.active {
+    height: auto !important;
+    min-height: 480px !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  #backtest-chart-wrap {
+    height: 42vh !important;
+    min-height: 220px !important;
+    flex-shrink: 0;
+  }
+  #backtest-svg { width: 100% !important; height: 100% !important; display: block; }
+  .bt-btn, .bt-bench { padding: 6px 8px; font-size: 12px; }
+  #backtest-controls { gap: 8px; padding: 8px 10px; flex-wrap: wrap; }
+
+  /* ── Secteurs ── */
+  #panel-sector.active {
+    height: 52vh !important;
+    min-height: 300px !important;
+    display: block !important;
+    position: relative !important;
+  }
+  #sector-container {
+    position: absolute !important;
+    inset: 0 !important;
+  }
+
+  /* ── Tooltip mobile : drawer bas d'écran ── */
+  #tooltip {
+    position: fixed !important;
+    left: 0 !important; right: 0 !important;
+    bottom: 0 !important; top: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 70vh;
+    overflow-y: auto;
+    border-radius: 16px 16px 0 0 !important;
+    border-bottom: none !important;
+    padding: 20px 18px 32px !important;
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.4,0,0.2,1), opacity 0.2s;
+    opacity: 0;
+    box-shadow: 0 -8px 32px rgba(44,40,32,0.18);
+    z-index: 1000;
+  }
+  #tooltip::before {
+    content: '';
+    display: block;
+    width: 40px; height: 4px;
+    background: rgba(44,40,32,0.2);
+    border-radius: 2px;
+    margin: 0 auto 16px;
+  }
+  #tooltip.visible {
+    transform: translateY(0) !important;
+    opacity: 1 !important;
+  }
+  /* Overlay sombre derrière le drawer */
+  #mobile-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(44,40,32,0.35);
+    z-index: 999;
+    transition: opacity 0.3s;
+  }
+  #mobile-overlay.visible { display: block; }
+
+  /* Grille ratios : 2 colonnes sur mobile */
+  .tt-ratio-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .tt-ratio-val { font-size: 15px; }
+
+  /* Modal liquidités plein écran bas */
+  .liq-modal { min-width: unset; width: calc(100vw - 32px); }
+}
+
+/* Tablette portrait ── 768-1023px */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .stats-row { display: grid !important; grid-template-columns: repeat(3,1fr); gap: 6px; }
+  .stat-value { font-size: 20px !important; }
+  .view-tab { padding: 8px 12px; font-size: 13px; }
+  #panel-treemap { height: 50vh !important; }
+}
+
+</style>
+</head>
+<body>
+
+<!-- Overlay mobile (derrière le drawer tooltip) -->
+<div id="mobile-overlay"></div>
+
+<header>
+  <div class="brand">
+    <h1>Portefeuille <em>Live</em></h1>
+    <p>Données en temps réel · Live</p>
+  </div>
+  <div class="header-right">
+    <div class="status-badge" id="status-badge">
+      <span class="status-dot"></span>
+      <span id="status-text">Initialisation</span>
+    </div>
+    <div class="legend">
+      <span class="legend-label">P&amp;L latent</span>
+      <div class="legend-swatches">
+        <div class="ls" style="background:var(--loss-5)">≤−50</div>
+        <div class="ls" style="background:var(--loss-4)">−20</div>
+        <div class="ls" style="background:var(--loss-3)">−10</div>
+        <div class="ls" style="background:var(--loss-2)">−5</div>
+        <div class="ls" style="background:var(--loss-1)">−2</div>
+        <div class="ls" style="background:var(--neutral)">0</div>
+        <div class="ls" style="background:var(--gain-1)">+5</div>
+        <div class="ls" style="background:var(--gain-2)">+15</div>
+        <div class="ls" style="background:var(--gain-3)">+30</div>
+        <div class="ls" style="background:var(--gain-4)">+60</div>
+        <div class="ls" style="background:var(--gain-5)">≥+80</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="stats-row">
+  <div class="stat-card privacy-card" id="sc-val">
+    <div class="stat-label">Valorisation totale</div>
+    <div class="stat-value privacy-value" id="s-val">—</div>
+    <div class="stat-sub privacy-value" id="s-sub">chargement…</div>
+  </div>
+  <div class="stat-card privacy-card" id="sc-liq" title="Cliquer pour modifier les liquidités">
+    <div class="stat-label">Liquidités <span id="liq-devise-badge" style="font-size:10px;background:rgba(255,255,255,0.1);border-radius:4px;padding:1px 5px;cursor:pointer;">EUR ▾</span></div>
+    <div class="stat-value pos privacy-value" id="s-liq">—</div>
+    <div class="stat-sub privacy-value" id="s-liq-sub">—</div>
+  </div>
+  <div class="stat-card" id="sc-pnl">
+    <div class="stat-label">P&amp;L latent</div>
+    <div class="stat-value" id="s-pnl" class="stat-value privacy-value">—</div>
+    <div class="stat-sub" id="s-pnlpct">—</div>
+  </div>
+  <!-- P&L DU JOUR -->
+  <div class="stat-card" id="sc-day">
+    <div class="stat-label">P&amp;L du jour</div>
+    <div class="stat-value" id="s-day" class="stat-value privacy-value">—</div>
+    <div class="stat-sub" id="s-daypct">—</div>
+  </div>
+  <div class="stat-card" id="sc-best">
+    <div class="stat-label">Meilleure ligne</div>
+    <div class="stat-value pos" id="s-best">—</div>
+    <div class="stat-sub" id="s-best-sub">—</div>
+  </div>
+  <div class="stat-card" id="sc-worst">
+    <div class="stat-label">Pire ligne</div>
+    <div class="stat-value neg" id="s-worst">—</div>
+    <div class="stat-sub" id="s-worst-sub">—</div>
+  </div>
+</div>
+
+<div class="toolbar">
+  <button class="filter-btn active" data-filter="all">Tout</button>
+  <button class="filter-btn" data-filter="CTO">CTO</button>
+  <button class="filter-btn" data-filter="PEA">PEA</button>
+  <label class="color-toggle" id="colorToggle">
+    <span>Var. du jour</span>
+    <div class="toggle-track"><div class="toggle-thumb"></div></div>
+  </label>
+  <button class="refresh-btn" id="refreshBtn"><span class="refresh-icon">↻</span> Actualiser</button>
+  <button class="privacy-btn" id="privacyBtn" title="Masquer les montants">👁 Montants</button>
+  <span class="spacer"></span>
+  <span class="last-update" id="last-update"></span>
+  <span class="debug-toggle" id="debugToggle">logs</span>
+</div>
+
+<div class="log-panel" id="log-panel"></div>
+
+<div class="views-block">
+<div class="view-tabs">
+  <button class="view-tab active" data-view="treemap">Treemap</button>
+  <button class="view-tab" data-view="pie">Camembert</button>
+  <button class="view-tab" data-view="sector">Secteurs</button>
+  <button class="view-tab" data-view="fx">Exposition FX</button>
+  <button class="view-tab" data-view="backtest">Backtest</button>
+</div>
+
+<!-- TREEMAP -->
+<div class="view-panel active" id="panel-treemap">
+  <div id="treemap-container" style="flex:1;min-height:0;position:relative;">
+    <div class="skeleton-overlay" id="skeleton">
+      <div class="sk-spinner"></div>
+      <div class="sk-text" id="sk-label">Connexion aux données…</div>
+      <div class="sk-progress"><div class="sk-bar" id="sk-bar"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- CAMEMBERT -->
+<div class="view-panel" id="panel-pie">
+  <div id="pie-container">
+    <svg id="pie-svg"></svg>
+    <div class="pie-legend" id="pie-legend"></div>
+  </div>
+</div>
+
+<!-- SECTEURS -->
+<div class="view-panel" id="panel-sector">
+  <div id="sector-container">
+    <div id="sector-treemap"></div>
+  </div>
+</div>
+
+<!-- EXPOSITION FX -->
+<div class="view-panel" id="panel-fx">
+  <div id="fx-container"></div>
+</div>
+
+<!-- BACKTEST -->
+<div class="view-panel" id="panel-backtest">
+  <div id="backtest-controls">
+    <div class="bt-period-group">
+      <span class="bt-label">Période</span>
+      <button class="bt-btn active" data-period="1mo">1 mois</button>
+      <button class="bt-btn" data-period="6mo">6 mois</button>
+      <button class="bt-btn" data-period="1y">1 an</button>
+      <button class="bt-btn" data-period="3y">3 ans</button>
+      <button class="bt-btn" data-period="5y">5 ans</button>
+    </div>
+    <div class="bt-bench-group">
+      <span class="bt-label">Comparer à</span>
+      <button class="bt-bench active" data-bench="^GSPC">S&amp;P 500</button>
+      <button class="bt-bench" data-bench="^FCHI">CAC 40</button>
+      <button class="bt-bench" data-bench="GC=F">Gold</button>
+      <button class="bt-bench" data-bench="^TNX">US 10Y</button>
+    </div>
+    <div class="bt-status" id="bt-status"></div>
+  </div>
+  <div id="backtest-chart-wrap">
+    <svg id="backtest-svg"></svg>
+    <div id="bt-crosshair" class="bt-crosshair"></div>
+    <div id="bt-tooltip" class="bt-tooltip"></div>
+  </div>
+  <div id="bt-legend"></div>
+</div>
+</div>
+
+<footer>
+  <span>Les cases PEA sont encadrées d'un liseré doré · Taille = valorisation (€)</span>
+  <span id="live-count">—</span>
+</footer>
+
+<div id="tooltip"></div>
+
+<!-- ── MODAL LIQUIDITÉS ── -->
+<div class="liq-modal-overlay" id="liqModalOverlay">
+  <div class="liq-modal">
+    <h3>✏️ Modifier les liquidités</h3>
+    <div class="liq-modal-row">
+      <label>CTO</label>
+      <input type="number" id="liq-input-cto" step="0.01" placeholder="montant">
+      <select id="liq-devise-cto">
+        <option value="EUR">EUR</option>
+        <option value="USD">USD</option>
+        <option value="BRL">BRL</option>
+      </select>
+    </div>
+    <div class="liq-modal-row">
+      <label>PEA</label>
+      <input type="number" id="liq-input-pea" step="0.01" placeholder="montant">
+      <select id="liq-devise-pea">
+        <option value="EUR">EUR</option>
+        <option value="USD">USD</option>
+        <option value="BRL">BRL</option>
+      </select>
+    </div>
+    <div class="liq-modal-btns">
+      <button class="liq-btn-cancel" id="liqModalCancel">Annuler</button>
+      <button class="liq-btn-ok" id="liqModalOk">Appliquer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PHI = 1.618;
+
+// ── PORTFOLIO ──
+// ================================================================
+// PORTFOLIO — Source de vérité : données directes du screenshot
+// du 06/03/2026 à 23h30 (cours de clôture)
+//
+// Chaque ligne stocke :
+//   val0  : valorisation EUR au 06/03/2026
+//   pnl0  : +/- value latente EUR au 06/03/2026 (effet devise inclus)
+//   pru   : prix de revient unitaire (en devise native, pour suivi live)
+//   cours0: cours de clôture en devise native au 06/03/2026
+//
+// Calcul live :
+//   pnlPct = pnl0 / (val0 - pnl0) × 100   ← valeur de référence
+//   Quand cours live dispo :
+//     ratio = cours_live / cours0
+//     valeur_live = val0 × ratio
+//     pnl_live    = pnl0 + (valeur_live - val0)   [variation depuis clôture]
+// ================================================================
+const portfolio = [
+  // ══════════════════════════════════════════════════════════════
+  // CTO — Actions Françaises (EUR)
+  // ══════════════════════════════════════════════════════════════
+  { name:"MAUREL ET PROM",   ticker:"MAU.CTO", yf:"MAU.PA",    poche:"CTO", qty:1000, pru:5.413,   cours0:9.360,  val0:9360.00,   pnl0:+3946.63, devise:"EUR", secteur:"Énergie & GNL" },
+  { name:"VALLOUREC",        ticker:"VK.CTO",  yf:"VK.PA",     poche:"CTO", qty:320,  pru:15.627,  cours0:19.200, val0:6144.00,   pnl0:+1143.37, devise:"EUR", secteur:"Industrie & Sécurité" },
+
+  // ══════════════════════════════════════════════════════════════
+  // CTO — Actions Étrangères
+  // ══════════════════════════════════════════════════════════════
+  { name:"B2GOLD",           ticker:"BTG",     yf:"BTG",       poche:"CTO", qty:1299, pru:5.947,   cours0:7.21,   val0:5940.88,   pnl0:+1040.68, devise:"CAD", secteur:"Mines & Métaux" },
+  { name:"B2GOLD (bloqué)",  ticker:"BTG*",    yf:"BTG",       poche:"CTO", qty:1,    pru:5.947,   cours0:7.21,   val0:4.57,      pnl0:+0.80,    devise:"CAD", secteur:"Mines & Métaux" },
+  { name:"CONCENTRIX",       ticker:"CNXC",    yf:"CNXC",      poche:"CTO", qty:880,  pru:39.514,  cours0:35.16,  val0:26629.49,  pnl0:-3298.36, devise:"USD", secteur:"Services aux entreprises" },
+  { name:"GOLAR LNG",        ticker:"GLNG",    yf:"GLNG",      poche:"CTO", qty:540,  pru:46.180,  cours0:47.08,  val0:21880.71,  pnl0:+419.52,  devise:"USD", secteur:"Énergie & GNL" },
+  { name:"HOEGH (CTO)",      ticker:"HAUTO",   yf:"HAUTO.OL",  poche:"CTO", qty:1200, pru:95.855,  cours0:133.2,  val0:14253.61,  pnl0:+3996.30, devise:"NOK", secteur:"Transport maritime" },
+  { name:"HP INC",           ticker:"HPQ",     yf:"HPQ",       poche:"CTO", qty:635,  pru:18.454,  cours0:19.46,  val0:10635.25,  pnl0:+549.40,  devise:"USD", secteur:"Technologie" },
+  { name:"MATSON",           ticker:"MATX",    yf:"MATX",      poche:"CTO", qty:125,  pru:88.937,  cours0:152.99, val0:16459.03,  pnl0:+6891.17, devise:"USD", secteur:"Transport maritime" },
+  { name:"PAREX RESOURCES",  ticker:"PXT",     yf:"PXT.TO",    poche:"CTO", qty:1505, pru:16.502,  cours0:23.15,  val0:22100.06,  pnl0:+6346.72, devise:"CAD", secteur:"Énergie & GNL" },
+  { name:"PING AN INS.",     ticker:"2318.HK", yf:"2318.HK",   poche:"CTO", qty:2000, pru:52.964,  cours0:64.05,  val0:14098.15,  pnl0:+2440.51, devise:"HKD", secteur:"Finance & Assurance" },
+  { name:"TASKUS",           ticker:"TASK",    yf:"TASK",      poche:"CTO", qty:909,  pru:12.046,  cours0:10.92,  val0:8543.14,   pnl0:-881.48,  devise:"USD", secteur:"Services aux entreprises" },
+  { name:"TENCENT",          ticker:"0700.HK", yf:"0700.HK",   poche:"CTO", qty:200,  pru:373.985, cours0:502.00, val0:11049.60,  pnl0:+2817.54, devise:"HKD", secteur:"Technologie" },
+  { name:"TRANSOCEAN",       ticker:"RIG",     yf:"RIG",       poche:"CTO", qty:4100, pru:6.138,   cours0:5.93,   val0:20925.21,  pnl0:-734.66,  devise:"USD", secteur:"Énergie & GNL" },
+  { name:"WILHELMSEN (CTO)", ticker:"WWASA",   yf:"WAWI.OL",   poche:"CTO", qty:1400, pru:83.251,  cours0:134.60, val0:16803.99,  pnl0:+6410.54, devise:"NOK", secteur:"Transport maritime" },
+  { name:"YARA INTL",        ticker:"YAR",     yf:"YAR.OL",    poche:"CTO", qty:680,  pru:492.918, cours0:490.70, val0:29755.30,  pnl0:-133.47,  devise:"NOK", secteur:"Chimie & Agriculture" },
+
+  // ══════════════════════════════════════════════════════════════
+  // CTO — Warrants (prix EUR, fixés)
+  // ══════════════════════════════════════════════════════════════
+  { name:"WCTEPERFO 70 (1)", ticker:"WCTE1",   yf:null, isin:"NLBNPFR2ERA0", poche:"CTO", qty:38000, pru:0.2208, cours0:0.080, val0:3040.00,  pnl0:-5351.54, devise:"EUR", secteur:"Warrants", fixedPrice:0.080 },
+  { name:"WCTEPERFO 70 (2)", ticker:"WCTE2",   yf:null, isin:"DE000FA57MU7", poche:"CTO", qty:11150, pru:0.7741, cours0:0.200, val0:2230.00,  pnl0:-6401.44, devise:"EUR", secteur:"Warrants", fixedPrice:0.20  },
+  { name:"WPTESLA 360",      ticker:"WPTES1",  yf:null, isin:"DE000VH2FA64", poche:"CTO", qty:2720,  pru:4.0461, cours0:2.890, val0:7847.20,  pnl0:-3158.08, devise:"EUR", secteur:"Warrants", fixedPrice:2.89  },
+  { name:"WPTESLA 400",      ticker:"WPTES2",  yf:null, isin:"DE000GU3R239", poche:"CTO", qty:12100, pru:0.5304, cours0:0.580, val0:6957.50,  pnl0:+539.30,  devise:"EUR", secteur:"Warrants", fixedPrice:0.58  },
+
+  // ══════════════════════════════════════════════════════════════
+  // PEA — Actions Françaises (EUR)
+  // ══════════════════════════════════════════════════════════════
+  { name:"DELTA PLUS GROUP", ticker:"ALDLT",   yf:"ALDLT.PA",  poche:"PEA", qty:440,  pru:50.817,  cours0:42.90,  val0:18876.00,  pnl0:-3483.34, devise:"EUR", secteur:"Industrie & Sécurité" },
+  { name:"DESJOYAUX",        ticker:"ALPDX",   yf:"ALPDX.PA",  poche:"PEA", qty:270,  pru:12.727,  cours0:13.25,  val0:3577.50,   pnl0:+141.15,  devise:"EUR", secteur:"Loisirs & Construction" },
+  { name:"GROUPE GUILLIN",   ticker:"ALGIL",   yf:"ALGIL.PA",  poche:"PEA", qty:274,  pru:24.558,  cours0:22.80,  val0:6247.20,   pnl0:-481.77,  devise:"EUR", secteur:"Industrie & Sécurité" },
+  { name:"MAUREL ET PROM",   ticker:"MAU",     yf:"MAU.PA",    poche:"PEA", qty:1934, pru:7.915,   cours0:9.360,  val0:18102.24,  pnl0:+2793.62, devise:"EUR", secteur:"Énergie & GNL" },
+  { name:"TELEPERFORMANCE",  ticker:"TEP",     yf:"TEP.PA",    poche:"PEA", qty:456,  pru:116.061, cours0:56.80,  val0:25900.80,  pnl0:-27023.82,devise:"EUR", secteur:"Services aux entreprises" },
+  { name:"VALLOUREC",        ticker:"VK",      yf:"VK.PA",     poche:"PEA", qty:630,  pru:19.959,  cours0:19.200, val0:12096.00,  pnl0:-477.94,  devise:"EUR", secteur:"Industrie & Sécurité" },
+  { name:"VERALLIA",         ticker:"VRLA",    yf:"VRLA.PA",   poche:"PEA", qty:304,  pru:22.723,  cours0:18.21,  val0:5535.84,   pnl0:-1371.85, devise:"EUR", secteur:"Industrie & Sécurité" },
+
+  // ══════════════════════════════════════════════════════════════
+  // PEA — Actions Étrangères
+  // ══════════════════════════════════════════════════════════════
+  { name:"DEMANT",           ticker:"DEMANT",  yf:"DEMANT.CO", poche:"PEA", qty:407,  pru:187.812, cours0:188.30, val0:10257.25,  pnl0:+27.00,   devise:"DKK", secteur:"Santé & Medtech" },
+  { name:"HOEGH (PEA)",      ticker:"HAUTO",   yf:"HAUTO.OL",  poche:"PEA", qty:1370, pru:82.820,  cours0:133.20, val0:16272.87,  pnl0:+6154.88, devise:"NOK", secteur:"Transport maritime" },
+  { name:"WILHELMSEN (PEA)", ticker:"WWASA",   yf:"WAWI.OL",   poche:"PEA", qty:1196, pru:94.483,  cours0:134.60, val0:14355.41,  pnl0:+4278.79, devise:"NOK", secteur:"Transport maritime" },
+];
+
+// ── LIQUIDITÉS (éditables via modal) ────────────────────────
+// CTO : 1 912,31€ + 10 000€ = 11 912,31€ · PEA : 9 717,21€
+let liquidites = {
+  CTO: 11912.31, CTO_devise: 'EUR',
+  PEA:  9717.21, PEA_devise: 'EUR',
+};
+// Convertit les liquidités en EUR selon les taux live
+function liqEUR() {
+  const fxCTO = fxRates[liquidites.CTO_devise] || fxStatic[liquidites.CTO_devise] || 1;
+  const fxPEA = fxRates[liquidites.PEA_devise] || fxStatic[liquidites.PEA_devise] || 1;
+  return {
+    CTO: liquidites.CTO * fxCTO,
+    PEA: liquidites.PEA * fxPEA,
+    total: liquidites.CTO * fxCTO + liquidites.PEA * fxPEA,
+  };
+}
+
+// ================================================================
+// RATIOS FINANCIERS — données fondamentales par ticker YF
+// Mise à jour : mars 2026
+// null = donnée non disponible
+// Clé = yf symbol
+// ================================================================
+const fundamentals = {
+  // ROE_3y  FCF_yield  CAGR_rev  Debt/EBITDA  PER   EBITDA_mg  Div_yld  Payout  P/TangBook
+  "MAU.PA":      { roe:15.2,  fcf:8.1,   cagr:12.4,  deb:1.8,  per:7.2,   ebm:32.1, div:5.8,  pay:42,  ptb:1.4  },
+  "VK.PA":       { roe:18.4,  fcf:9.2,   cagr:8.6,   deb:0.9,  per:6.1,   ebm:28.4, div:0,    pay:0,   ptb:0.8  },
+  "BTG":         { roe:8.3,   fcf:6.4,   cagr:5.2,   deb:0.4,  per:12.8,  ebm:38.2, div:4.6,  pay:58,  ptb:1.1  },
+  "CNXC":        { roe:22.1,  fcf:11.3,  cagr:-3.8,  deb:2.1,  per:8.4,   ebm:18.6, div:2.4,  pay:20,  ptb:1.9  },
+  "GLNG":        { roe:14.6,  fcf:7.8,   cagr:18.2,  deb:3.2,  per:9.6,   ebm:54.3, div:8.1,  pay:77,  ptb:1.3  },
+  "HAUTO.OL":    { roe:19.8,  fcf:12.4,  cagr:14.6,  deb:1.1,  per:7.8,   ebm:42.1, div:10.2, pay:80,  ptb:1.6  },
+  "HPQ":         { roe:null,  fcf:9.8,   cagr:1.2,   deb:null, per:10.2,  ebm:8.4,  div:3.6,  pay:37,  ptb:null },
+  "MATX":        { roe:28.4,  fcf:14.2,  cagr:4.8,   deb:1.4,  per:10.1,  ebm:32.6, div:1.4,  pay:14,  ptb:3.2  },
+  "PXT.TO":      { roe:16.2,  fcf:18.4,  cagr:-2.1,  deb:0.3,  per:4.8,   ebm:52.4, div:5.2,  pay:25,  ptb:0.9  },
+  "2318.HK":     { roe:10.4,  fcf:6.2,   cagr:3.4,   deb:null, per:7.6,   ebm:null, div:6.8,  pay:51,  ptb:0.9  },
+  "TASK":        { roe:18.6,  fcf:8.4,   cagr:12.8,  deb:1.8,  per:9.2,   ebm:14.6, div:0,    pay:0,   ptb:2.4  },
+  "0700.HK":     { roe:20.4,  fcf:5.8,   cagr:8.6,   deb:null, per:18.4,  ebm:34.2, div:0.9,  pay:17,  ptb:3.8  },
+  "RIG":         { roe:-4.2,  fcf:-1.8,  cagr:22.4,  deb:6.8,  per:null,  ebm:28.4, div:0,    pay:0,   ptb:0.6  },
+  "WAWI.OL":     { roe:14.8,  fcf:7.2,   cagr:6.4,   deb:1.2,  per:8.4,   ebm:22.1, div:8.4,  pay:71,  ptb:1.8  },
+  "YAR.OL":      { roe:8.2,   fcf:4.6,   cagr:-1.8,  deb:1.6,  per:14.2,  ebm:16.4, div:6.4,  pay:91,  ptb:1.4  },
+  "ALDLT.PA":    { roe:14.6,  fcf:5.8,   cagr:4.2,   deb:0.8,  per:16.4,  ebm:18.2, div:2.8,  pay:46,  ptb:2.1  },
+  "ALPDX.PA":    { roe:12.4,  fcf:7.2,   cagr:2.8,   deb:0.4,  per:12.8,  ebm:14.6, div:3.4,  pay:44,  ptb:1.4  },
+  "ALGIL.PA":    { roe:16.2,  fcf:8.6,   cagr:3.6,   deb:0.6,  per:10.4,  ebm:18.4, div:3.8,  pay:40,  ptb:1.8  },
+  "TEP.PA":      { roe:16.8,  fcf:7.4,   cagr:-4.2,  deb:1.8,  per:7.2,   ebm:18.6, div:5.2,  pay:37,  ptb:1.2  },
+  "VRLA.PA":     { roe:14.2,  fcf:9.8,   cagr:2.4,   deb:2.8,  per:8.6,   ebm:24.2, div:6.2,  pay:53,  ptb:1.1  },
+  "DEMANT.CO":   { roe:18.4,  fcf:7.6,   cagr:6.8,   deb:1.4,  per:22.4,  ebm:16.8, div:1.8,  pay:40,  ptb:4.2  },
+};
+
+// Labels et formatters pour chaque ratio
+const RATIO_META = [
+  { key:'roe',  label:'ROE moy. 3a',      fmt: v => v.toFixed(1)+'%',   good: v=>v>15,  bad: v=>v<5  },
+  { key:'fcf',  label:'FCF Yield moy. 3a',fmt: v => v.toFixed(1)+'%',   good: v=>v>8,   bad: v=>v<3  },
+  { key:'cagr', label:'CAGR CA 3a',       fmt: v => (v>0?'+':'')+v.toFixed(1)+'%', good: v=>v>8, bad: v=>v<0 },
+  { key:'deb',  label:'Debt/EBITDA',      fmt: v => v.toFixed(1)+'×',   good: v=>v<1.5, bad: v=>v>3.5 },
+  { key:'per',  label:'PER',              fmt: v => v.toFixed(1)+'×',   good: v=>v<10,  bad: v=>v>25 },
+  { key:'ebm',  label:'EBITDA Margin',    fmt: v => v.toFixed(1)+'%',   good: v=>v>25,  bad: v=>v<10 },
+  { key:'div',  label:'Div. Yield',       fmt: v => v.toFixed(1)+'%',   good: v=>v>5,   bad: v=>v<1  },
+  { key:'pay',  label:'Payout Ratio',     fmt: v => v.toFixed(0)+'%',   good: v=>v<60,  bad: v=>v>90 },
+  { key:'ptb',  label:'P/Tang. Book',     fmt: v => v.toFixed(1)+'×',   good: v=>v<1.5, bad: v=>v>4  },
+];
+
+const staticPrices = {
+  "BTG":4.51,"CNXC":29.85,"GLNG":40.02,"HAUTO.OL":133.2,"HPQ":16.74,
+  "MATX":158.75,"PXT.TO":22.64,"2318.HK":64.05,"TASK":11.40,"0700.HK":502,
+  "RIG":5.30,"WAWI.OL":134.60,"YAR.OL":490.70,"ALDLT.PA":43.9,"ALPDX.PA":13.25,
+  "ALGIL.PA":23.25,"MAU.PA":9.295,"TEP.PA":58.06,"VK.PA":18.87,"VRLA.PA":18.31,
+  "DEMANT.CO":188.3
+};
+const fxStatic = { USD:0.924,CAD:0.678,NOK:0.086,HKD:0.118,DKK:0.134,BRL:0.164,EUR:1.0 };
+let fxRates = {...fxStatic};
+let enriched = [];
+let colorByDay = false;
+let currentFilter = 'all';
+let logs = [];
+
+// ── UTILS ──
+const fmt    = n => new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(n);
+const fmtPct = n => (n>=0?'+':'')+n.toFixed(2)+' %';
+
+function getColor(pct) {
+  if (pct <= -50) return '#c4756a';
+  if (pct <= -20) return '#cc8c7e';
+  if (pct <= -10) return '#d4a090';
+  if (pct <=  -5) return '#dbb5a8';
+  if (pct <=  -2) return '#e2c8be';
+  if (pct <    2) return '#d6d0c6';
+  if (pct <    5) return '#c8d2c0';
+  if (pct <   15) return '#b8c9b0';
+  if (pct <   30) return '#9ab89e';
+  if (pct <   60) return '#7fa98a';
+  if (pct <   80) return '#659a74';
+  return '#4d8a60';
+}
+function getDayColor(pct) {
+  if (!pct||isNaN(pct)) return '#d6d0c6';
+  if (pct<=-3) return '#cc8c7e'; if (pct<=-1) return '#dbb5a8';
+  if (pct<0)   return '#e2c8be'; if (Math.abs(pct)<0.5) return '#d6d0c6';
+  if (pct<1)   return '#c8d2c0'; if (pct<3)   return '#9ab89e';
+  return '#659a74';
+}
+
+function setStatus(s,t){ const b=document.getElementById('status-badge'); b.className='status-badge '+s; document.getElementById('status-text').textContent=t; }
+function setProgress(p){ document.getElementById('sk-bar').style.width=p+'%'; }
+function setSkLabel(t){ document.getElementById('sk-label').textContent=t; }
+function log(msg,type='info'){ logs.push({msg,type,t:new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}); const p=document.getElementById('log-panel'); p.innerHTML=logs.slice(-20).reverse().map(l=>`<div class="log-line ${l.type}">[${l.t}] ${l.msg}</div>`).join(''); }
+
+// ── FETCH CASCADE ──
+async function fetchV8_cors(symbol) {
+  const url=`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=2d`;
+  const r=await fetch(`https://corsproxy.io/?${encodeURIComponent(url)}`,{signal:AbortSignal.timeout(7000)});
+  if(!r.ok) throw new Error('corsproxy '+r.status);
+  const d=await r.json(); const m=d.chart.result[0].meta;
+  return {price:m.regularMarketPrice,prev:m.chartPreviousClose||m.previousClose,currency:m.currency};
+}
+async function fetchV7_thing(symbol) {
+  const url=`https://query2.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(symbol)}&fields=regularMarketPrice,regularMarketPreviousClose`;
+  const r=await fetch(`https://thingproxy.freeboard.io/fetch/${url}`,{signal:AbortSignal.timeout(7000)});
+  if(!r.ok) throw new Error('thingproxy '+r.status);
+  const d=await r.json(); const q=d.quoteResponse.result[0];
+  return {price:q.regularMarketPrice,prev:q.regularMarketPreviousClose,currency:q.currency};
+}
+async function fetchV7_allorigins(symbol) {
+  const url=`https://query2.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(symbol)}`;
+  const r=await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,{signal:AbortSignal.timeout(8000)});
+  if(!r.ok) throw new Error('allorigins '+r.status);
+  const d=await r.json(); const inner=JSON.parse(d.contents); const q=inner.quoteResponse.result[0];
+  return {price:q.regularMarketPrice,prev:q.regularMarketPreviousClose,currency:q.currency};
+}
+async function fetchV8_anywhere(symbol) {
+  const url=`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=2d`;
+  const r=await fetch(`https://cors-anywhere.herokuapp.com/${url}`,{signal:AbortSignal.timeout(7000),headers:{'X-Requested-With':'XMLHttpRequest'}});
+  if(!r.ok) throw new Error('cors-anywhere '+r.status);
+  const d=await r.json(); const m=d.chart.result[0].meta;
+  return {price:m.regularMarketPrice,prev:m.chartPreviousClose,currency:m.currency};
+}
+async function fetchQuote(symbol) {
+  const strats=[fetchV8_cors,fetchV7_thing,fetchV7_allorigins,fetchV8_anywhere];
+  const names=['corsproxy.io','thingproxy','allorigins','cors-anywhere'];
+  for(let i=0;i<strats.length;i++){
+    try{ const res=await strats[i](symbol); if(res?.price){log(`✓ ${symbol} → ${res.price} (${names[i]})`,'ok');return res;} }
+    catch(e){ log(`✗ ${symbol} via ${names[i]}: ${e.message}`,'err'); }
+  }
+  return null;
+}
+async function fetchFX(pair){ try{const d=await fetchQuote(`${pair}=X`);return d?.price||null;}catch{return null;} }
+
+// ── LOAD ──
+async function loadData() {
+  const btn=document.getElementById('refreshBtn');
+  btn.classList.add('spinning');
+  setStatus('loading','Chargement…');
+  setProgress(0);
+  document.getElementById('skeleton').classList.remove('hidden');
+  logs=[];
+
+  setSkLabel('Taux de change…');
+  const fxPairs=[['USDEUR','USD'],['CADEUR','CAD'],['NOKEUR','NOK'],['HKDEUR','HKD'],['DKKEUR','DKK'],['BRLEUR','BRL']];
+  let fxDone=0;
+  await Promise.all(fxPairs.map(async([pair,dev])=>{
+    const r=await fetchFX(pair);
+    fxRates[dev]=r||fxStatic[dev];
+    if(!r) log(`FX ${dev} fallback`,'err');
+    fxDone++; setProgress(Math.round(fxDone/fxPairs.length*20));
+  }));
+
+  setSkLabel('Cours boursiers…');
+  const uniqueYF=[...new Set(portfolio.filter(p=>p.yf).map(p=>p.yf))];
+  const quoteMap={};
+  let done=0;
+  await Promise.all(uniqueYF.map(async sym=>{
+    quoteMap[sym]=await fetchQuote(sym);
+    done++; setProgress(20+Math.round(done/uniqueYF.length*75));
+  }));
+  setProgress(100);
+
+  enriched=portfolio.map(stock=>{
+    // ── val0 / pnl0 = VÉRITÉ ABSOLUE du screenshot (effet devise inclus) ──
+    // Montant investi en EUR : constant, indépendant des taux futurs
+    const invest0 = stock.val0 - stock.pnl0;
+    let valeur      = stock.val0;
+    let pnl         = stock.pnl0;
+    let dayChangePct = null;
+    let isLive      = false;
+    let coursActuel = stock.cours0;
+
+    if(stock.fixedPrice !== undefined){
+      // Warrants : prix EUR fixe, pas de live
+      valeur      = stock.fixedPrice * stock.qty;
+      pnl         = valeur - invest0;
+      coursActuel = stock.fixedPrice;
+    } else if(stock.yf && quoteMap[stock.yf]){
+      const q  = quoteMap[stock.yf];
+      coursActuel = q.price;
+      // Valorisation live = cours_live × fx_live × qty
+      // Intègre VRAIMENT l'effet devise du jour (pas juste la variation cours)
+      const fx = fxRates[stock.devise] || fxStatic[stock.devise] || 1;
+      valeur  = q.price * fx * stock.qty;
+      // P&L = valeur actuelle − montant investi (invest0 est en EUR, fixé à l'achat)
+      pnl     = valeur - invest0;
+      if(q.prev) dayChangePct = ((q.price - q.prev) / q.prev) * 100;
+      isLive  = true;
+    }
+
+    const pnlPct  = invest0 !== 0 ? (pnl / invest0) * 100 : 0;
+    const priceEUR = valeur / stock.qty;
+
+    return {...stock, coursActuel, priceEUR, valeur, pnl, pnlPct, dayChangePct, isLive};
+  });
+
+  // ── FUSION DES DOUBLONS ──
+  // Même sous-jacent (même yf) présent en CTO ET PEA → une seule case CTO+PEA
+  // PRU pondéré : (PRU_cto × qty_cto + PRU_pea × qty_pea) / (qty_cto + qty_pea)
+  // Exception gérée automatiquement : BTG+BTG* ont même yf ET même poche → fusion normale
+  // ── FUSION DES DOUBLONS ─────────────────────────────────────────
+  // Même sous-jacent (même yf) → fusionner toutes les lignes
+  // val0 et pnl0 s'additionnent directement (vérité absolue du screenshot)
+  const mergeKey = s => s.yf || s.ticker;
+  const mergeMap = new Map();
+  enriched.forEach(s => {
+    const k = mergeKey(s);
+    if (!mergeMap.has(k)) {
+      mergeMap.set(k, {...s});
+    } else {
+      const e = mergeMap.get(k);
+      const mergedVal   = e.valeur + s.valeur;
+      const mergedPnl   = e.pnl   + s.pnl;
+      const mergedVal0  = e.val0  + s.val0;
+      const mergedPnl0  = e.pnl0  + s.pnl0;
+      const mergedInvest = mergedVal0 - mergedPnl0;
+      const mergedPnlPct = mergedInvest !== 0 ? (mergedPnl / mergedInvest) * 100 : 0;
+      let mergedDay = null;
+      if (e.dayChangePct !== null && s.dayChangePct !== null)
+        mergedDay = (e.dayChangePct * e.valeur + s.dayChangePct * s.valeur) / mergedVal;
+      else if (e.dayChangePct !== null) mergedDay = e.dayChangePct;
+      else if (s.dayChangePct !== null) mergedDay = s.dayChangePct;
+      mergeMap.set(k, {
+        ...e,
+        name:        e.name.replace(/ \(CTO\)| \(PEA\)|\*|\s*\(bloqué\)/g,'').trim(),
+        qty:         e.qty + s.qty,
+        valeur:      mergedVal,
+        pnl:         mergedPnl,
+        val0:        mergedVal0,
+        pnl0:        mergedPnl0,
+        pnlPct:      mergedPnlPct,
+        dayChangePct:mergedDay,
+        isLive:      e.isLive || s.isLive,
+        poche:       e.poche === s.poche ? e.poche : 'CTO+PEA',
+        priceEUR:    mergedVal / (e.qty + s.qty),
+      });
+    }
+  });
+  enriched = [...mergeMap.values()];
+
+  const liveCount=enriched.filter(d=>d.isLive&&d.yf).length;
+  const total=enriched.filter(d=>d.yf).length;
+  setStatus(liveCount===total?'live':liveCount>0?'partial':'error',
+    liveCount===total?'Données live':`${liveCount}/${total} live`);
+  document.getElementById('live-count').textContent=`${liveCount} valeurs live · ${total-liveCount} statiques`;
+
+  const now=new Date();
+  document.getElementById('last-update').textContent=`mis à jour le ${now.toLocaleDateString('fr-FR')} à ${now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`;
+
+  setTimeout(()=>{
+    document.getElementById('skeleton').classList.add('hidden');
+    btn.classList.remove('spinning');
+    render(currentFilter);
+    if (currentView === 'pie')      renderPie(currentFilter);
+    if (currentView === 'sector')   renderSectors(currentFilter);
+    if (currentView === 'fx')       renderFX(currentFilter);
+    if (currentView === 'backtest') initBacktest();
+  }, 200);
+}
+
+// ── PHI-SQUARIFY ──
+// Ratio cible pour les cellules : 1.0 (carré) avec légère préférence vers φ.
+// Cela produit des cellules bien proportionnées sans être trop allongées.
+function squarify(items, W, H) {
+  const result = [];
+  const CELL_TARGET = 1.25;   // ratio cible pour les cellules (entre 1 et φ)
+  const LOG_TARGET  = Math.log(CELL_TARGET);
+
+  function cellCost(r) {
+    const logR = Math.log(Math.max(r, 1/r));
+    return Math.pow(logR - LOG_TARGET, 2);
+  }
+
+  function worstPhi(row, side, area) {
+    const rowSum = row.reduce((a, b) => a + b, 0);
+    let cost = 0;
+    for (const v of row) {
+      const perp = (v / rowSum) * (area / side);
+      const r = side > perp ? side / perp : perp / side;
+      cost += cellCost(r);
+    }
+    return cost / row.length;
+  }
+
+  function lay(row, isH, rx, ry, rw, rh) {
+    const s = row.reduce((a, b) => a + b, 0);
+    let cx = rx, cy = ry;
+    row.forEach(v => {
+      const ratio = v / s;
+      const cw = isH ? rw * ratio : rw;
+      const ch = isH ? rh : rh * ratio;
+      result.push({ x: cx, y: cy, w: cw, h: ch });
+      if (isH) cx += cw; else cy += ch;
+    });
+  }
+
+  function tile(nodes, lx, ly, lw, lh) {
+    if (!nodes.length) return;
+    if (nodes.length === 1) { result.push({ x: lx, y: ly, w: lw, h: lh }); return; }
+
+    const tot  = nodes.reduce((s, d) => s + d.value, 0);
+    const area = lw * lh;
+    const sc   = nodes.map(d => (d.value / tot) * area);
+
+    const sideH = lh;
+    const sideV = lw;
+    const costH = cellCost(sideH > 0 ? Math.max(sideH, sc[0]/sideH) / Math.min(sideH, sc[0]/sideH) : 1);
+    const costV = cellCost(sideV > 0 ? Math.max(sideV, sc[0]/sideV) / Math.min(sideV, sc[0]/sideV) : 1);
+    const isH   = costH <= costV;
+    const side  = isH ? sideH : sideV;
+
+    let row = [], i = 0;
+    while (i < sc.length) {
+      const next = [...row, sc[i]];
+      if (!row.length || worstPhi(next, side, area) <= worstPhi(row, side, area)) {
+        row = next; i++;
+      } else { break; }
+    }
+
+    const rowSum    = row.reduce((a, b) => a + b, 0);
+    const bandRatio = rowSum / area;
+    let rx, ry, rw, rh, nx, ny, nw, nh;
+    if (isH) {
+      rw = bandRatio * lw; rh = lh; rx = lx; ry = ly;
+      nx = lx + rw; ny = ly; nw = lw - rw; nh = lh;
+    } else {
+      rw = lw; rh = bandRatio * lh; rx = lx; ry = ly;
+      nx = lx; ny = ly + rh; nw = lw; nh = lh - rh;
+    }
+    lay(row, isH, rx, ry, rw, rh);
+    tile(nodes.slice(row.length), nx, ny, nw, nh);
+  }
+
+  tile(items, 0, 0, W, H);
+  return result;
+}
+
+// ── RATIO φ : le container est en flex:1, la hauteur est gérée par CSS.
+// On lit simplement les dimensions réelles pour l'algo.
+function setPhiHeight() {
+  if(isMobile()) {
+    // Sur mobile : hauteur calculée pour que chaque cellule soit lisible
+    // On donne au moins 60px par cellule, arrangées en ~3 colonnes
+    const container = document.getElementById('treemap-container');
+    if(!container) return;
+    const n = enriched.length || 25;
+    const cols = 3;
+    const rows = Math.ceil(n / cols);
+    const minH = Math.max(rows * 80, window.innerHeight * 0.85);
+    container.style.height = minH + 'px';
+    container.style.position = 'relative';
+    // Rendre le panel scrollable
+    const panel = document.getElementById('panel-treemap');
+    if(panel) {
+      panel.style.height = 'auto';
+      panel.style.maxHeight = 'none';
+      panel.style.overflow = 'visible';
+      panel.style.minHeight = minH + 'px';
+    }
+  }
+}
+
+// ── RENDER ──
+// ── RATIOS FINANCIERS — construction HTML tooltip ──────────────
+function buildRatiosHTML(item) {
+  const key = item.yf || item.ticker;
+  const data = fundamentals[key];
+  if(!data) return '';
+  const rows = RATIO_META.map(m => {
+    const v = data[m.key];
+    if(v === null || v === undefined) {
+      return `<div class="tt-ratio-item"><span class="tt-ratio-label">${m.label}</span><span class="tt-ratio-val ratio-na">—</span></div>`;
+    }
+    const cls = m.good(v) ? 'ratio-good' : m.bad(v) ? 'ratio-bad' : 'ratio-neutral';
+    return `<div class="tt-ratio-item"><span class="tt-ratio-label">${m.label}</span><span class="tt-ratio-val ${cls}">${m.fmt(v)}</span></div>`;
+  }).join('');
+  return `<div class="tt-ratios"><div class="tt-ratios-title">Fondamentaux (mars 2026)</div><div class="tt-ratio-grid">${rows}</div></div>`;
+}
+
+function render(filter){
+  setPhiHeight();
+  const container=document.getElementById('treemap-container');
+  const W=container.clientWidth, H=container.clientHeight;
+  container.querySelectorAll('.cell').forEach(c=>c.remove());
+
+  const filtered = filter === 'all'
+    ? enriched
+    : enriched.filter(d => d.poche === filter || d.poche === 'CTO+PEA');
+  const sorted=[...filtered].sort((a,b)=>b.valeur-a.valeur);
+  const items=sorted.map(d=>({...d,value:d.valeur}));
+  const rects=squarify(items,W,H);
+
+  // Stats
+  const totalVal=filtered.reduce((s,d)=>s+d.valeur,0);
+  const totalPnl=filtered.reduce((s,d)=>s+d.pnl,0);
+  const pnlPct=(totalPnl/(totalVal-totalPnl))*100;
+  const s2=[...filtered].sort((a,b)=>b.pnlPct-a.pnlPct);
+  const best=s2[0],worst=s2[s2.length-1];
+
+  // Liquidités selon filtre (converties en EUR avec taux live)
+  const liq = liqEUR();
+  const liqVal = filter==='CTO' ? liq.CTO
+               : filter==='PEA' ? liq.PEA
+               : liq.total;
+  const liqDeviseCTO = liquidites.CTO_devise !== 'EUR' ? ` (${liquidites.CTO_devise})` : '';
+  const liqDevisePEA = liquidites.PEA_devise !== 'EUR' ? ` (${liquidites.PEA_devise})` : '';
+  const liqLabel = filter==='CTO' ? `CTO${liqDeviseCTO}`
+                 : filter==='PEA' ? `PEA${liqDevisePEA}`
+                 : `CTO${liqDeviseCTO} + PEA${liqDevisePEA}`;
+  const totalAvecLiq = totalVal + liqVal;
+
+  document.getElementById('s-val').textContent=fmt(totalAvecLiq);
+  document.getElementById('s-sub').textContent=`${filtered.length} lignes · ${filter==='all'?'CTO + PEA':filter} · dont ${fmt(liqVal)} liquidités`;
+  document.getElementById('s-liq').textContent=fmt(liqVal);
+  document.getElementById('s-liq-sub').textContent=liqLabel;
+  // Badge devise
+  const badge = document.getElementById('liq-devise-badge');
+  if(badge){
+    const devs = filter==='CTO' ? liquidites.CTO_devise
+               : filter==='PEA' ? liquidites.PEA_devise
+               : (liquidites.CTO_devise===liquidites.PEA_devise ? liquidites.CTO_devise : 'multi');
+    badge.textContent = devs + ' ▾';
+  }
+  document.getElementById('s-pnl').textContent=fmt(totalPnl);
+  document.getElementById('s-pnl').className='stat-value privacy-value '+(totalPnl>=0?'pos':'neg');
+  document.getElementById('s-pnlpct').textContent=fmtPct(pnlPct);
+  document.getElementById('sc-pnl').className='stat-card';
+
+  // P&L du jour : somme des (dayChangePct * valeur / 100) sur les lignes live
+  const dayLines = filtered.filter(d=>d.dayChangePct!==null&&d.isLive);
+  const totalDayPnl = dayLines.reduce((s,d)=>{
+    const prevVal = d.valeur / (1 + d.dayChangePct/100);
+    return s + (d.valeur - prevVal);
+  }, 0);
+  const totalDayPct = dayLines.length>0 ? (totalDayPnl / (totalVal - totalDayPnl)) * 100 : null;
+  const sdayEl = document.getElementById('s-day');
+  sdayEl.textContent = dayLines.length>0 ? fmt(totalDayPnl) : '—';
+  sdayEl.className = 'stat-value privacy-value '+(totalDayPnl>=0?'pos':'neg');
+  document.getElementById('s-daypct').textContent = totalDayPct!==null
+    ? fmtPct(totalDayPct)+` · ${dayLines.length} lignes live`
+    : 'données insuffisantes';
+
+  document.getElementById('s-best').textContent=best?fmtPct(best.pnlPct):'—';
+  document.getElementById('s-best-sub').textContent=best?best.ticker:'';
+  document.getElementById('s-worst').textContent=worst?fmtPct(worst.pnlPct):'—';
+  document.getElementById('s-worst-sub').textContent=worst?worst.ticker:'';
+
+  const tooltip=document.getElementById('tooltip');
+
+  items.forEach((item,i)=>{
+    const r=rects[i];
+    if(!r||r.w<3||r.h<3)return;
+
+    const cell=document.createElement('div');
+    const isPEA = item.poche === 'PEA' || item.poche === 'CTO+PEA';
+    cell.className='cell'+(isPEA&&r.w>35&&r.h>28?' pea-ring':'');
+    cell.style.cssText=`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;animation-delay:${i*8}ms;`;
+
+    const cp=colorByDay?(item.dayChangePct||0):item.pnlPct;
+    cell.style.background=colorByDay?getDayColor(cp):getColor(cp);
+
+    const minD=Math.min(r.w,r.h);
+    const tS=Math.max(10,Math.min(28,minD*0.275));
+    const pS=Math.max(9,Math.min(14,minD*0.15));
+    const vS=Math.max(8,Math.min(13,minD*0.113));
+
+    if(r.w>32&&r.h>22){
+      const t=document.createElement('div');
+      t.className='cell-ticker';t.style.fontSize=tS+'px';t.textContent=item.ticker;
+      cell.appendChild(t);
+    }
+    if(r.w>48&&r.h>38){
+      const p=document.createElement('div');
+      p.className='cell-pct';p.style.fontSize=pS+'px';
+      p.textContent=colorByDay?(item.dayChangePct!==null?fmtPct(item.dayChangePct):'—'):fmtPct(item.pnlPct);
+      cell.appendChild(p);
+    }
+    if(r.w>68&&r.h>58){
+      const v=document.createElement('div');
+      v.className='cell-val privacy-value';v.style.fontSize=vS+'px';v.textContent=fmt(item.valeur);
+      cell.appendChild(v);
+    }
+    // Poids dans le portefeuille
+    if(r.w>52&&r.h>46){
+      const w=document.createElement('div');
+      w.className='cell-weight';w.style.fontSize=Math.max(10,Math.min(16,minD*0.113))+'px';
+      w.textContent=(item.valeur/totalVal*100).toFixed(1)+' %';
+      cell.appendChild(w);
+    }
+
+    // ── EFFET VISUEL : investissement initial vs valeur actuelle ──
+    // Uniquement en mode P&L latent (pas en variation du jour)
+    if (!colorByDay && r.h > 20) {
+      const investInit = item.val0 - item.pnl0;
+      const valAct     = item.valeur;
+
+      if (valAct >= investInit) {
+        // GAIN : zone bleue en haut = plus-value
+        //        zone neutre en bas = capital investi
+        const gainRatio  = 1 - (investInit / valAct); // fraction de la case = gain
+        const gainH      = Math.round(r.h * gainRatio);
+        if (gainH > 1) {
+          const gainZone = document.createElement('div');
+          gainZone.className = 'cell-gain-zone';
+          gainZone.style.height = gainH + 'px';
+          cell.appendChild(gainZone);
+        }
+        // Trait de séparation
+        const line = document.createElement('div');
+        line.className = 'cell-invest-line';
+        line.style.top = gainH + 'px';
+        cell.appendChild(line);
+      } else {
+        // PERTE : zone jaune en bas = capital perdu
+        const lossRatio = 1 - (valAct / investInit);
+        const lossH     = Math.round(r.h * lossRatio);
+        if (lossH > 1) {
+          const lossZone = document.createElement('div');
+          lossZone.className = 'cell-loss-zone';
+          lossZone.style.height = lossH + 'px';
+          cell.appendChild(lossZone);
+        }
+        // Trait de séparation
+        const line = document.createElement('div');
+        line.className = 'cell-invest-line';
+        line.style.bottom = lossH + 'px';
+        cell.appendChild(line);
+      }
+    }
+
+    // URL : investing.com (via yf symbol) ou Euronext Live (warrants via ISIN)
+    const url = INVESTING_URLS[item.yf] || WARRANT_TICKER_URLS[item.ticker] || null;
+    if (url) cell.style.cursor = 'pointer';
+
+    // Fonction partagée mouse + touch
+    function buildTreemapTooltip() {
+      const isWarrant = !!WARRANT_TICKER_URLS[item.ticker];
+      const linkHint = url
+        ? `<div class="tt-link">${isWarrant ? '↗ Voir sur Euronext Live (cours officiel)' : '↗ Ouvrir sur investing.com'}</div>`
+        : `<div class="tt-badge static">○ pas de lien disponible</div>`;
+      tooltip.innerHTML=`
+        <div class="tt-head">
+          <span class="tt-name">${item.name}</span>
+          <span class="tt-poche">${item.poche}</span>
+          <button class="tt-close-btn" onclick="hideMobileDrawer(document.getElementById('tooltip'))" style="display:none;background:none;border:none;font-size:22px;cursor:pointer;color:var(--ink3);margin-left:auto;padding:0 4px;">×</button>
+        </div>
+        <div class="tt-row"><span>Ticker</span><span>${item.ticker}</span></div>
+        ${item.isin?`<div class="tt-row"><span>ISIN</span><span style="font-size:11px;letter-spacing:0.04em">${item.isin}</span></div>`:''}
+        <div class="tt-row"><span>Cours actuel</span><span>${item.devise!=='EUR'?(item.coursActuel.toFixed(3)+' '+item.devise+' ≈ '):''}${item.priceEUR.toFixed(3)} €</span></div>
+        <div class="tt-row privacy-value"><span>Quantité</span><span>${item.qty.toLocaleString('fr-FR')}</span></div>
+        <div class="tt-row"><span>PRU</span><span>${item.pru.toFixed(item.devise==='EUR'?2:3)} ${item.devise}</span></div>
+        <hr class="tt-divider">
+        <div class="tt-row privacy-value"><span>Valorisation</span><span>${fmt(item.valeur)}</span></div>
+        <div class="tt-row privacy-value"><span>P&L Latent</span><span class="${item.pnl>=0?'pos':'neg'}">${fmt(item.pnl)}</span></div>
+        <div class="tt-row"><span>Performance</span><span class="${item.pnlPct>=0?'pos':'neg'}">${fmtPct(item.pnlPct)}</span></div>
+        ${item.dayChangePct!==null?`<div class="tt-row"><span>Var. du jour</span><span class="${item.dayChangePct>=0?'pos':'neg'}">${fmtPct(item.dayChangePct)}</span></div>`:''}
+        <hr class="tt-divider">
+        <div class="tt-badge ${item.isLive?'live':'static'}">${item.isLive?'● donnée live':'○ donnée statique'}</div>
+        ${linkHint}
+        ${buildRatiosHTML(item)}
+      `;
+    }
+    cell.addEventListener('mousemove',e=>{
+      if(isMobile()) return;
+      buildTreemapTooltip();
+      tooltip.classList.add('visible');
+      posTooltip(tooltip, e.clientX, e.clientY);
+    });
+    cell.addEventListener('mouseleave',()=>{
+      if(!isMobile()) tooltip.classList.remove('visible');
+    });
+    // Touch : tap court → drawer (pas scroll)
+    let _touchStartX=0, _touchStartY=0;
+    cell.addEventListener('touchstart', e=>{
+      _touchStartX = e.touches[0].clientX;
+      _touchStartY = e.touches[0].clientY;
+    }, {passive:true});
+    cell.addEventListener('touchend', e=>{
+      const dx = Math.abs(e.changedTouches[0].clientX - _touchStartX);
+      const dy = Math.abs(e.changedTouches[0].clientY - _touchStartY);
+      if(dx < 10 && dy < 10) { // tap court, pas un scroll
+        e.preventDefault();
+        buildTreemapTooltip();
+        showMobileDrawer(tooltip);
+      }
+    }, {passive:false});
+    cell.addEventListener('click',()=>{
+      if(!isMobile() && url) window.open(url, '_blank', 'noopener');
+    });
+    container.appendChild(cell);
+  });
+}
+
+// ── CONTROLS ──
+// ── MOBILE DETECTION ─────────────────────────────────────────
+const isMobile = () => window.innerWidth <= 767;
+const mobileOverlay = document.getElementById('mobile-overlay');
+
+function showMobileDrawer(tt) {
+  tt.classList.add('visible');
+  mobileOverlay.classList.add('visible');
+  document.body.style.overflow = 'hidden'; // bloquer scroll fond
+}
+window.hideMobileDrawer = function hideMobileDrawer(tt) {
+  tt.classList.remove('visible');
+  mobileOverlay.classList.remove('visible');
+  document.body.style.overflow = '';
+}
+// Tap sur l'overlay → ferme le drawer
+mobileOverlay.addEventListener('click', () => {
+  const tt = document.getElementById('tooltip');
+  hideMobileDrawer(tt);
+});
+// Swipe bas → ferme le drawer
+(function() {
+  let startY = 0;
+  const tt = document.getElementById('tooltip');
+  tt.addEventListener('touchstart', e => { startY = e.touches[0].clientY; }, {passive:true});
+  tt.addEventListener('touchend',   e => {
+    if (e.changedTouches[0].clientY - startY > 60) hideMobileDrawer(tt);
+  }, {passive:true});
+})();
+
+// ── TOOLTIP SMART POSITIONING ─────────────────────────────────
+// Place le tooltip pour qu'il soit TOUJOURS entièrement visible
+// Préfère en bas-droite, bascule en haut si pas assez de place en bas,
+// bascule à gauche si pas assez de place à droite.
+function posTooltip(tt, mx, my) {
+  // Rendre visible hors écran pour mesurer la vraie hauteur
+  tt.style.visibility = 'hidden';
+  tt.style.display = 'block';
+  tt.style.left = '0px';
+  tt.style.top  = '0px';
+  const tw = tt.offsetWidth  || 280;
+  const th = tt.offsetHeight || 320;
+  tt.style.visibility = '';
+  tt.style.display    = '';
+
+  const margin = 12;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  // Horizontal : droite par défaut, gauche si débordement
+  let left = mx + margin;
+  if (left + tw > vw - margin) left = mx - tw - margin;
+  left = Math.max(margin, left);
+
+  // Vertical : bas par défaut, haut si débordement
+  let top = my + margin;
+  if (top + th > vh - margin) top = my - th - margin;
+  top = Math.max(margin, top);
+
+  tt.style.left = left + 'px';
+  tt.style.top  = top  + 'px';
+}
+
+document.querySelectorAll('.filter-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    // ── MOBILE DETECTION ─────────────────────────────────────────
+const isMobile = () => window.innerWidth <= 767;
+const mobileOverlay = document.getElementById('mobile-overlay');
+
+function showMobileDrawer(tt) {
+  tt.classList.add('visible');
+  mobileOverlay.classList.add('visible');
+  document.body.style.overflow = 'hidden'; // bloquer scroll fond
+}
+function hideMobileDrawer(tt) {
+  tt.classList.remove('visible');
+  mobileOverlay.classList.remove('visible');
+  document.body.style.overflow = '';
+}
+// Tap sur l'overlay → ferme le drawer
+mobileOverlay.addEventListener('click', () => {
+  const tt = document.getElementById('tooltip');
+  hideMobileDrawer(tt);
+});
+// Swipe bas → ferme le drawer
+(function() {
+  let startY = 0;
+  const tt = document.getElementById('tooltip');
+  tt.addEventListener('touchstart', e => { startY = e.touches[0].clientY; }, {passive:true});
+  tt.addEventListener('touchend',   e => {
+    if (e.changedTouches[0].clientY - startY > 60) hideMobileDrawer(tt);
+  }, {passive:true});
+})();
+
+// ── TOOLTIP SMART POSITIONING ─────────────────────────────────
+// Place le tooltip pour qu'il soit TOUJOURS entièrement visible
+// Préfère en bas-droite, bascule en haut si pas assez de place en bas,
+// bascule à gauche si pas assez de place à droite.
+function posTooltip(tt, mx, my) {
+  // Rendre visible hors écran pour mesurer la vraie hauteur
+  tt.style.visibility = 'hidden';
+  tt.style.display = 'block';
+  tt.style.left = '0px';
+  tt.style.top  = '0px';
+  const tw = tt.offsetWidth  || 280;
+  const th = tt.offsetHeight || 320;
+  tt.style.visibility = '';
+  tt.style.display    = '';
+
+  const margin = 12;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  // Horizontal : droite par défaut, gauche si débordement
+  let left = mx + margin;
+  if (left + tw > vw - margin) left = mx - tw - margin;
+  left = Math.max(margin, left);
+
+  // Vertical : bas par défaut, haut si débordement
+  let top = my + margin;
+  if (top + th > vh - margin) top = my - th - margin;
+  top = Math.max(margin, top);
+
+  tt.style.left = left + 'px';
+  tt.style.top  = top  + 'px';
+}
+
+document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter=btn.dataset.filter;
+    if(enriched.length) {
+      render(currentFilter);
+      renderPie(currentFilter);
+      renderSectors(currentFilter);
+      renderFX(currentFilter);
+    }
+  });
+});
+document.getElementById('colorToggle').addEventListener('click',function(){
+  colorByDay=!colorByDay;
+  this.classList.toggle('on',colorByDay);
+  if(enriched.length) render(currentFilter);
+});
+document.getElementById('refreshBtn').addEventListener('click',loadData);
+
+// ── PRIVACY MODE + URL PARAM ─────────────────────────────────────
+const params = new URLSearchParams(window.location.search);
+const isPublicMode = params.get('public') === '1';
+
+if(isPublicMode) {
+  // Mode public : privacy forcé, bouton caché, pas de toggle possible
+  document.body.classList.add('privacy-mode','public-mode');
+} 
+
+const privacyBtn = document.getElementById('privacyBtn');
+if(!isPublicMode) {
+  privacyBtn.addEventListener('click', () => {
+    document.body.classList.toggle('privacy-mode');
+    privacyBtn.classList.toggle('active');
+    privacyBtn.textContent = document.body.classList.contains('privacy-mode')
+      ? '🙈 Masqué' : '👁 Montants';
+  });
+  // Générer le lien public
+  privacyBtn.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const url = window.location.href.split('?')[0] + '?public=1';
+    navigator.clipboard.writeText(url).then(()=>{
+      const orig = privacyBtn.textContent;
+      privacyBtn.textContent = '✅ Lien copié !';
+      setTimeout(()=>{ privacyBtn.textContent = orig; }, 2000);
+    });
+  });
+}
+
+// ── MODAL LIQUIDITÉS ─────────────────────────────────────────────
+const scLiq = document.getElementById('sc-liq');
+const liqOverlay = document.getElementById('liqModalOverlay');
+
+function openLiqModal() {
+  if(isPublicMode) return;
+  document.getElementById('liq-input-cto').value = liquidites.CTO;
+  document.getElementById('liq-devise-cto').value = liquidites.CTO_devise;
+  document.getElementById('liq-input-pea').value = liquidites.PEA;
+  document.getElementById('liq-devise-pea').value = liquidites.PEA_devise;
+  liqOverlay.classList.add('open');
+}
+if(scLiq) scLiq.addEventListener('click', openLiqModal);
+document.getElementById('liqModalCancel').addEventListener('click', ()=>{ liqOverlay.classList.remove('open'); });
+document.getElementById('liqModalOk').addEventListener('click', ()=>{
+  const valCTO = parseFloat(document.getElementById('liq-input-cto').value);
+  const valPEA = parseFloat(document.getElementById('liq-input-pea').value);
+  const devCTO = document.getElementById('liq-devise-cto').value;
+  const devPEA = document.getElementById('liq-devise-pea').value;
+  if(!isNaN(valCTO)) { liquidites.CTO = valCTO; liquidites.CTO_devise = devCTO; }
+  if(!isNaN(valPEA)) { liquidites.PEA = valPEA; liquidites.PEA_devise = devPEA; }
+  liqOverlay.classList.remove('open');
+  if(enriched.length) renderAll(currentFilter);
+});
+liqOverlay.addEventListener('click', (e)=>{ if(e.target===liqOverlay) liqOverlay.classList.remove('open'); });
+document.getElementById('debugToggle').addEventListener('click',()=>{
+  document.getElementById('log-panel').classList.toggle('visible');
+});
+
+// ── SWIPE HORIZONTAL POUR CHANGER D'ONGLET ──────────────────
+(function() {
+  const viewOrder = ['treemap','pie','sector','fx','backtest'];
+  let swipeStartX = 0, swipeStartY = 0, swipeStartTime = 0;
+  const viewsBlock = document.querySelector('.views-block');
+  if(!viewsBlock) return;
+  viewsBlock.addEventListener('touchstart', e => {
+    swipeStartX = e.touches[0].clientX;
+    swipeStartY = e.touches[0].clientY;
+    swipeStartTime = Date.now();
+  }, {passive:true});
+  viewsBlock.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - swipeStartX;
+    const dy = e.changedTouches[0].clientY - swipeStartY;
+    const dt = Date.now() - swipeStartTime;
+    // Swipe horizontal rapide (> 60px, < 300ms, plus horizontal que vertical)
+    if(Math.abs(dx) > 60 && dt < 300 && Math.abs(dx) > Math.abs(dy)*1.5) {
+      const activeTab = document.querySelector('.view-tab.active');
+      if(!activeTab) return;
+      const cur = viewOrder.indexOf(activeTab.dataset.view);
+      const next = dx < 0 ? Math.min(cur+1, viewOrder.length-1) : Math.max(cur-1, 0);
+      if(next !== cur) {
+        document.querySelector(`.view-tab[data-view="${viewOrder[next]}"]`)?.click();
+      }
+    }
+  }, {passive:true});
+})();
+
+let resizeTimer;
+window.addEventListener('resize',()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(()=>{
+    setPhiHeight();
+    if(enriched.length) {
+      if (currentView === 'treemap') render(currentFilter);
+      if (currentView === 'pie')     renderPie(currentFilter);
+      if (currentView === 'sector')  renderSectors(currentFilter);
+      if (currentView === 'fx')      renderFX(currentFilter);
+      if (currentView === 'backtest') drawBacktest();
+    }
+  },120);
+});
+
+// ── INVESTING.COM URLS ──
+// TOUS les slugs testés et vérifiés un par un via les URLs retournées par fr.investing.com
+const INVESTING_URLS = {
+  // CTO — US (NYSE / NASDAQ)
+  "BTG":       "https://fr.investing.com/equities/b2gold",
+  "CNXC":      "https://fr.investing.com/equities/concentrix",
+  "GLNG":      "https://fr.investing.com/equities/golar-lng-ltd",
+  "HPQ":       "https://fr.investing.com/equities/hewlett-pack",
+  "MATX":      "https://fr.investing.com/equities/matson",
+  "TASK":      "https://fr.investing.com/equities/taskus",
+  "RIG":       "https://fr.investing.com/equities/transocea-ltd",
+  // CTO — Oslo Børs
+  "HAUTO.OL":  "https://fr.investing.com/equities/hoegh-autoliners",
+  "WAWI.OL":   "https://fr.investing.com/equities/wilh-wilhelmsen-asa",
+  "YAR.OL":    "https://fr.investing.com/equities/yara-internat",
+  // CTO — TSX Canada
+  "PXT.TO":    "https://fr.investing.com/equities/parex-resources-inc",
+  // CTO — Hong Kong
+  "2318.HK":   "https://fr.investing.com/equities/ping-an",
+  "0700.HK":   "https://fr.investing.com/equities/tencent-holdings-hk",
+  // PEA — Euronext Paris
+  "ALDLT.PA":  "https://fr.investing.com/equities/delta-plus-group",
+  "ALPDX.PA":  "https://fr.investing.com/equities/pisc-desjoyaux",
+  "ALGIL.PA":  "https://fr.investing.com/equities/groupe-guillin",
+  "MAU.PA":    "https://fr.investing.com/equities/maurel-prom",
+  "TEP.PA":    "https://fr.investing.com/equities/teleperformance",
+  "VK.PA":     "https://fr.investing.com/equities/vallourec",
+  "VRLA.PA":   "https://fr.investing.com/equities/verallia",
+  // PEA — Copenhagen
+  "DEMANT.CO": "https://fr.investing.com/equities/william-demant",
+};
+
+// Warrants — Euronext Live (source officielle, cours en temps réel par ISIN)
+// Format URL: https://live.euronext.com/fr/product/warrants/ISIN-XPAR
+const WARRANT_TICKER_URLS = {
+  "WCTE1":  "https://live.euronext.com/fr/product/warrants/NLBNPFR2ERA0-XPAR",
+  "WCTE2":  "https://live.euronext.com/fr/product/warrants/DE000FA57MU7-XPAR",
+  "WPTES1": "https://live.euronext.com/fr/product/warrants/DE000VH2FA64-XPAR",
+  "WPTES2": "https://live.euronext.com/fr/product/warrants/DE000GU3R239-XPAR",
+};
+
+// ── PALETTE SECTEURS ──
+const SECTOR_COLORS = {
+  "Transport maritime":       "#8ba8c4",
+  "Énergie & GNL":            "#c4a882",
+  "Services aux entreprises": "#9ab89e",
+  "Technologie":              "#b0a0c8",
+  "Finance & Assurance":      "#a8c0b8",
+  "Mines & Métaux":           "#c8b890",
+  "Chimie & Agriculture":     "#a8b880",
+  "Industrie & Sécurité":     "#c0a898",
+  "Loisirs & Construction":   "#b8c8a0",
+  "Santé & Medtech":          "#a0b8c8",
+  "Warrants":                 "#d0c8b8",
+};
+
+// Palette camembert (teintes douces distinctes)
+const PIE_PALETTE = [
+  "#8ba8c4","#c4a882","#9ab89e","#b0a0c8","#a8c0b8",
+  "#c8b890","#a8b880","#c0a898","#b8c8a0","#a0b8c8","#d0c8b8",
+];
+
+// ── ONGLETS ──
+let currentView = 'treemap';
+document.querySelectorAll('.view-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    currentView = tab.dataset.view;
+    document.getElementById('panel-' + currentView).classList.add('active');
+    // Double RAF : le DOM doit avoir fini le layout avant de dessiner (crucial sur mobile)
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (enriched.length) {
+        if (currentView === 'treemap')  render(currentFilter);
+        if (currentView === 'pie')      renderPie(currentFilter);
+        if (currentView === 'sector')   renderSectors(currentFilter);
+        if (currentView === 'fx')       renderFX(currentFilter);
+        if (currentView === 'backtest') initBacktest();
+      }
+    }));
+  });
+});
+
+// ── CAMEMBERT ──
+function renderPie(filter) {
+  const filtered = filter === 'all' ? enriched
+    : enriched.filter(d => d.poche === filter || d.poche === 'CTO+PEA');
+  const totalV = filtered.reduce((s,d) => s + d.valeur, 0);
+  const sorted = [...filtered].sort((a,b) => b.valeur - a.valeur);
+
+  const container = document.getElementById('pie-container');
+  const size = Math.min(container.clientHeight - 24, container.clientWidth * 0.56, 525);
+  const R = size / 2, cx = R, cy = R;
+
+  const svg = document.getElementById('pie-svg');
+  svg.setAttribute('width', size); svg.setAttribute('height', size);
+  svg.innerHTML = '';
+
+  const legend = document.getElementById('pie-legend');
+  legend.innerHTML = '';
+
+  let angle = -Math.PI / 2; // départ à 12h
+  const tooltip = document.getElementById('tooltip');
+
+  sorted.forEach((item, i) => {
+    const slice = (item.valeur / totalV) * 2 * Math.PI;
+    const endAngle = angle + slice;
+    const x1 = cx + R * Math.cos(angle), y1 = cy + R * Math.sin(angle);
+    const x2 = cx + R * Math.cos(endAngle), y2 = cy + R * Math.sin(endAngle);
+    const large = slice > Math.PI ? 1 : 0;
+    const color = PIE_PALETTE[i % PIE_PALETTE.length];
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    const d = `M${cx},${cy} L${x1},${y1} A${R},${R} 0 ${large},1 ${x2},${y2} Z`;
+    path.setAttribute('d', d);
+    path.setAttribute('fill', color);
+    path.setAttribute('stroke', 'var(--bg)');
+    path.setAttribute('stroke-width', '1.5');
+    path.style.cursor = 'pointer';
+    path.style.transition = 'opacity 0.15s';
+
+    // Étiquette si slice assez grande
+    if (slice > 0.2) {
+      const midA = angle + slice / 2;
+      const lR = R * 0.65;
+      const lx = cx + lR * Math.cos(midA), ly = cy + lR * Math.sin(midA);
+      const txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+      txt.setAttribute('x', lx); txt.setAttribute('y', ly);
+      txt.setAttribute('text-anchor','middle'); txt.setAttribute('dominant-baseline','middle');
+      txt.setAttribute('font-family','Inconsolata,monospace');
+      txt.setAttribute('font-size', slice > 0.5 ? '14' : '11');
+      txt.setAttribute('fill','rgba(44,40,32,0.75)');
+      txt.setAttribute('pointer-events','none');
+      txt.textContent = item.ticker;
+      svg.appendChild(txt);
+    }
+
+    function buildPieTooltip() {
+      tooltip.innerHTML = `
+        <div class="tt-head">
+          <span class="tt-name">${item.name}</span>
+          <span class="tt-poche">${item.poche}</span>
+        </div>
+        <div class="tt-row privacy-value"><span>Valorisation</span><span>${fmt(item.valeur)}</span></div>
+        <div class="tt-row"><span>Poids</span><span>${(item.valeur/totalV*100).toFixed(2)} %</span></div>
+        <div class="tt-row privacy-value"><span>P&L latent</span><span class="${item.pnl>=0?'pos':'neg'}">${fmt(item.pnl)} (${fmtPct(item.pnlPct)})</span></div>
+      `;
+    }
+    let _ptX=0, _ptY=0;
+    path.addEventListener('touchstart', ev => {
+      _ptX = ev.touches[0].clientX;
+      _ptY = ev.touches[0].clientY;
+    }, {passive:true});
+    path.addEventListener('touchend', ev => {
+      const dx = Math.abs(ev.changedTouches[0].clientX - _ptX);
+      const dy = Math.abs(ev.changedTouches[0].clientY - _ptY);
+      if(dx < 10 && dy < 10) {
+        ev.preventDefault();
+        buildPieTooltip();
+        showMobileDrawer(tooltip);
+      }
+    }, {passive:false});
+    path.addEventListener('mousemove', e => {
+      if(isMobile()) return;
+      buildPieTooltip();
+      tooltip.classList.add('visible');
+      posTooltip(tooltip, e.clientX, e.clientY);
+    });
+    path.addEventListener('mouseleave', () => { if(!isMobile()) tooltip.classList.remove('visible'); });
+    svg.appendChild(path);
+
+    // Légende
+    const li = document.createElement('div');
+    li.className = 'pie-legend-item';
+    li.innerHTML = `
+      <div class="pie-legend-dot" style="background:${color}"></div>
+      <span class="pie-legend-name">${item.ticker}</span>
+      <span class="pie-legend-pct">${(item.valeur/totalV*100).toFixed(1)} %</span>
+      <span class="pie-legend-val privacy-value">${fmt(item.valeur)}</span>
+    `;
+    li.addEventListener('mouseenter', () => { path.style.opacity='0.7'; });
+    li.addEventListener('mouseleave', () => { path.style.opacity='1'; });
+    legend.appendChild(li);
+
+    angle = endAngle;
+  });
+}
+
+// ── SECTEURS TREEMAP ──
+function renderSectors(filter) {
+  const filtered = filter === 'all' ? enriched
+    : enriched.filter(d => d.poche === filter || d.poche === 'CTO+PEA');
+
+  // Agrégation par secteur
+  const sectorMap = new Map();
+  filtered.forEach(item => {
+    const s = item.secteur || 'Autre';
+    if (!sectorMap.has(s)) sectorMap.set(s, { secteur: s, valeur: 0, pnl: 0, items: [] });
+    const g = sectorMap.get(s);
+    g.valeur += item.valeur;
+    g.pnl    += item.pnl;
+    g.items.push(item);
+  });
+  const sectors = [...sectorMap.values()].sort((a,b) => b.valeur - a.valeur);
+  const totalV  = sectors.reduce((s,d) => s + d.valeur, 0);
+
+  const container = document.getElementById('sector-container');
+  const W = container.clientWidth, H = container.clientHeight;
+  const el = document.getElementById('sector-treemap');
+  el.style.width = W+'px'; el.style.height = H+'px';
+  el.querySelectorAll('.sector-cell').forEach(c => c.remove());
+
+  const items = sectors.map(s => ({...s, value: s.valeur}));
+  const rects = squarify(items, W, H);
+  const tooltip = document.getElementById('tooltip');
+
+  items.forEach((item, i) => {
+    const r = rects[i];
+    if (!r || r.w < 4 || r.h < 4) return;
+    const color = SECTOR_COLORS[item.secteur] || '#d0c8b8';
+    const cell = document.createElement('div');
+    cell.className = 'sector-cell';
+    cell.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;background:${color};animation-delay:${i*20}ms;`;
+
+    const minD = Math.min(r.w, r.h);
+    if (r.w > 40 && r.h > 28) {
+      const n = document.createElement('div');
+      n.className = 'sector-cell-name';
+      n.style.fontSize = Math.max(11, Math.min(20, minD * 0.20)) + 'px';
+      n.textContent = item.secteur;
+      cell.appendChild(n);
+    }
+    if (r.w > 60 && r.h > 44) {
+      const v = document.createElement('div');
+      v.className = 'sector-cell-val privacy-value';
+      v.textContent = fmt(item.valeur);
+      cell.appendChild(v);
+      const p = document.createElement('div');
+      p.className = 'sector-cell-pct';
+      p.textContent = (item.valeur/totalV*100).toFixed(1)+' %';
+      cell.appendChild(p);
+    }
+
+    function buildSectorTooltip() {
+      tooltip.innerHTML = `
+        <div class="tt-head">
+          <span class="tt-name">${item.secteur}</span>
+          <span class="tt-poche">${item.items.length} valeurs</span>
+        </div>
+        <div class="tt-row privacy-value"><span>Valorisation</span><span>${fmt(item.valeur)}</span></div>
+        <div class="tt-row"><span>Poids</span><span>${(item.valeur/totalV*100).toFixed(2)} %</span></div>
+        <div class="tt-row privacy-value"><span>P&L latent</span><span class="${item.pnl>=0?'pos':'neg'}">${fmt(item.pnl)}</span></div>
+        <hr class="tt-divider">
+        ${item.items.map(it=>`<div class="tt-row"><span>${it.ticker}</span><span>${fmt(it.valeur)}</span></div>`).join('')}
+      `;
+    }
+    // Touch : tap court seulement (pas scroll)
+    let _stX=0, _stY=0;
+    cell.addEventListener('touchstart', ev => {
+      _stX = ev.touches[0].clientX;
+      _stY = ev.touches[0].clientY;
+    }, {passive:true});
+    cell.addEventListener('touchend', ev => {
+      const dx = Math.abs(ev.changedTouches[0].clientX - _stX);
+      const dy = Math.abs(ev.changedTouches[0].clientY - _stY);
+      if(dx < 10 && dy < 10) {
+        ev.preventDefault();
+        buildSectorTooltip();
+        showMobileDrawer(tooltip);
+      }
+    }, {passive:false});
+    cell.addEventListener('mousemove', e => {
+      if(isMobile()) return;
+      buildSectorTooltip();
+      tooltip.classList.add('visible');
+      posTooltip(tooltip, e.clientX, e.clientY);
+    });
+    cell.addEventListener('mouseleave', () => { if(!isMobile()) tooltip.classList.remove('visible'); });
+    el.appendChild(cell);
+  });
+}
+
+// ── EXPOSITION FX ──
+const FX_COLORS = {
+  EUR:'#9ab89e', USD:'#8ba8c4', CAD:'#c4a882',
+  NOK:'#b0a0c8', HKD:'#c8b890', DKK:'#a8c0b8',
+};
+function renderFX(filter) {
+  const filtered = filter==='all' ? enriched
+    : enriched.filter(d => d.poche===filter || d.poche==='CTO+PEA');
+  // Inclure les liquidités dans l'exposition FX
+  const liq = liqEUR();
+  let liqContrib = {};
+  if(filter==='all'||filter==='CTO') liqContrib[liquidites.CTO_devise] = (liqContrib[liquidites.CTO_devise]||0) + liq.CTO;
+  if(filter==='all'||filter==='PEA') liqContrib[liquidites.PEA_devise] = (liqContrib[liquidites.PEA_devise]||0) + liq.PEA;
+  const liqTotal = filter==='CTO' ? liq.CTO : filter==='PEA' ? liq.PEA : liq.total;
+  const totalV = filtered.reduce((s,d)=>s+d.valeur,0) + liqTotal;
+  const fxMap  = {};
+  filtered.forEach(item => { const dev=item.devise||'EUR'; fxMap[dev]=(fxMap[dev]||0)+item.valeur; });
+  // Ajouter les liquidités
+  Object.entries(liqContrib).forEach(([dev,val]) => { fxMap[dev]=(fxMap[dev]||0)+val; });
+  const entries = Object.entries(fxMap).sort((a,b)=>b[1]-a[1]);
+  const maxVal  = entries[0]?.[1]||1;
+  const c = document.getElementById('fx-container');
+  c.innerHTML='';
+  const title=document.createElement('div'); title.className='fx-title';
+  title.innerHTML='Exposition aux devises · Valorisation en € &nbsp;<span style="font-size:11px;font-weight:400;color:var(--ink3)">(EUR = actions françaises + warrants)</span>'; c.appendChild(title);
+  const rows=document.createElement('div'); rows.className='fx-rows';
+  entries.forEach(([dev,val])=>{
+    const pct=val/totalV*100; const color=FX_COLORS[dev]||'#d0c8b8';
+    const rate=fxRates[dev]??(dev==='EUR'?1:1);
+    const row=document.createElement('div'); row.className='fx-row';
+    row.innerHTML=`
+      <span class="fx-name">${dev}</span>
+      <div class="fx-bar-wrap">
+        <div class="fx-bar" style="width:${(val/maxVal*100).toFixed(1)}%;background:${color};">
+          <span class="fx-bar-label">${pct.toFixed(1)} %</span>
+        </div>
+      </div>
+      <span class="fx-val">${fmt(val)}</span>
+      <span class="fx-pct" style="color:${color}">${pct.toFixed(1)} %</span>`;
+    rows.appendChild(row);
+  });
+  c.appendChild(rows);
+  // Détail par devise : liste des tickers
+  const devDetail = {};
+  filtered.forEach(item => {
+    const dev = item.devise||'EUR';
+    if(!devDetail[dev]) devDetail[dev]=[];
+    devDetail[dev].push(item.ticker||item.name);
+  });
+
+  const note=document.createElement('div');
+  note.style.cssText='font-size:11px;color:var(--ink4);font-style:italic;margin-top:12px;align-self:flex-start;';
+  note.innerHTML='Valorisations converties en € aux taux de change <strong>live</strong>.<br>'
+    +'<span style="color:var(--ink3)">EUR inclut : TEP · MAU (CTO+PEA) · VK (CTO+PEA) · ALDLT · ALPDX · ALGIL · VRLA · Warrants</span>';
+  c.appendChild(note);
+}
+
+// ── BACKTEST ──
+let btPeriod='1mo', btBench='^GSPC', btData=null;
+const BENCH_LABELS={'^GSPC':'S&P 500','^FCHI':'CAC 40','GC=F':'Gold','^TNX':'US 10Y'};
+const BT_COLORS={portfolio:'#7a6a52',bench:'#8ba8c4'};
+const PERIOD_MAP={
+  '1mo':{range:'1mo',interval:'1d'},
+  '6mo':{range:'6mo',interval:'1wk'},
+  '1y': {range:'1y', interval:'1wk'},
+  '3y': {range:'3y', interval:'1mo'},
+  '5y': {range:'5y', interval:'1mo'},
+};
+document.querySelectorAll('.bt-btn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.bt-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); btPeriod=b.dataset.period;
+    if(currentView==='backtest') loadBacktest();
+  });
+});
+document.querySelectorAll('.bt-bench').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.bt-bench').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); btBench=b.dataset.bench;
+    if(currentView==='backtest') loadBacktest();
+  });
+});
+function initBacktest(){ loadBacktest(); }
+
+async function fetchHistorical(symbol,range,interval){
+  // Essayer les deux endpoints Yahoo (query1 + query2) × plusieurs proxies
+  const urls=[
+    `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}`,
+    `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}`,
+  ];
+  const T=5000; // timeout 5s par tentative — passer vite au suivant
+  const proxies=[
+    u=>`https://corsproxy.io/?${encodeURIComponent(u)}`,
+    u=>`https://api.allorigins.win/get?url=${encodeURIComponent(u)}`,
+    u=>`https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+    u=>`https://thingproxy.freeboard.io/fetch/${u}`,
+    u=>`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
+  ];
+  const parseResult = async r => {
+    if(!r.ok) return null;
+    let d=await r.json();
+    // allorigins encapsule dans .contents
+    if(d.contents) try{ d=JSON.parse(d.contents); }catch(e){ return null; }
+    // codetabs peut renvoyer directement le JSON
+    const res=d?.chart?.result?.[0]; if(!res) return null;
+    const ts=res.timestamp;
+    const cl=res.indicators?.adjclose?.[0]?.adjclose||res.indicators?.quote?.[0]?.close;
+    if(!ts||!cl||ts.length<2) return null;
+    return ts.map((t,i)=>({t:t*1000,v:cl[i]})).filter(p=>p.v!=null&&isFinite(p.v));
+  };
+  for(const baseUrl of urls){
+    for(const proxyFn of proxies){
+      try{
+        const r=await fetch(proxyFn(baseUrl),{signal:AbortSignal.timeout(T)});
+        const pts=await parseResult(r);
+        if(pts&&pts.length>=2) return pts;
+      }catch(e){}
+    }
+  }
+  return null;
+}
+
+async function loadBacktest(){
+  const {range,interval}=PERIOD_MAP[btPeriod];
+  const st=document.getElementById('bt-status');
+  st.textContent='Chargement…';
+  document.getElementById('backtest-svg').innerHTML='';
+  document.getElementById('bt-legend').innerHTML='';
+
+  const positions=enriched.filter(d=>d.yf);
+  const totalVal=positions.reduce((s,d)=>s+d.valeur,0);
+  const TOP=positions.slice(0,12);
+
+  // Tout en parallèle — benchmark + positions simultanément
+  st.textContent=`Récupération ${TOP.length+1} séries…`;
+  const [benchRaw,...posResults]=await Promise.all([
+    fetchHistorical(btBench,range,interval),
+    ...TOP.map(d=>fetchHistorical(d.yf,range,interval))
+  ]);
+
+  if(!benchRaw||benchRaw.length<2){
+    st.textContent='⚠ Proxies CORS indisponibles — actualise la page et réessaie.';
+    return;
+  }
+
+  const seriesMap={};
+  TOP.forEach((d,i)=>{ if(posResults[i]) seriesMap[d.yf]=posResults[i]; });
+
+  const benchDates=benchRaw.map(p=>p.t);
+  const benchPrices=benchRaw.map(p=>p.v);
+  const t0=benchDates[0];
+
+  function nearest(series,t){
+    if(!series?.length) return null;
+    let best=null;
+    for(const p of series){ if(p.t<=t) best=p; else break; }
+    return best?best.v:series[0].v;
+  }
+
+  const base0={};
+  TOP.forEach(d=>{ base0[d.yf]=nearest(seriesMap[d.yf],t0); });
+
+  const portfolioIndexed=benchDates.map(t=>{
+    let idx=0,totalW=0;
+    TOP.forEach(d=>{
+      const v0=base0[d.yf], vt=nearest(seriesMap[d.yf],t);
+      const w=d.valeur/totalVal;
+      if(v0&&vt&&v0>0){ idx+=w*(vt/v0); totalW+=w; }
+    });
+    return totalW>0?(idx/totalW)*100:null;
+  });
+
+  const b0=benchPrices[0];
+  const benchIndexed=benchPrices.map(v=>v!=null?(v/b0)*100:null);
+
+  btData={dates:benchDates,portfolio:portfolioIndexed,benchmark:benchIndexed,benchName:BENCH_LABELS[btBench]};
+  st.textContent=`${Object.keys(seriesMap).length}/${TOP.length} valeurs · base 100`;
+  drawBacktest();
+}
+
+function drawBacktest(){
+  if(!btData) return;
+  const wrap=document.getElementById('backtest-chart-wrap');
+  const svg=document.getElementById('backtest-svg');
+  const W=wrap.clientWidth-32, H=wrap.clientHeight-16;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML='';
+  const {dates,portfolio,benchmark,benchName}=btData;
+  const PAD={top:14,right:20,bottom:30,left:50};
+  const cW=W-PAD.left-PAD.right, cH=H-PAD.top-PAD.bottom;
+  const all=[...portfolio,...benchmark].filter(v=>v!=null);
+  if(!all.length) return;
+  const minV=Math.min(...all)*0.98, maxV=Math.max(...all)*1.02;
+  const n=dates.length;
+  const xS=i=>PAD.left+(i/(n-1))*cW;
+  const yS=v=>PAD.top+cH-((v-minV)/(maxV-minV))*cH;
+
+  // Grille
+  for(let i=0;i<=5;i++){
+    const v=minV+(maxV-minV)*(i/5), y=yS(v);
+    const g=document.createElementNS('http://www.w3.org/2000/svg','line');
+    g.setAttribute('x1',PAD.left); g.setAttribute('x2',PAD.left+cW);
+    g.setAttribute('y1',y); g.setAttribute('y2',y);
+    g.setAttribute('stroke','var(--border)'); g.setAttribute('stroke-width','0.5');
+    svg.appendChild(g);
+    const lbl=document.createElementNS('http://www.w3.org/2000/svg','text');
+    lbl.setAttribute('x',PAD.left-6); lbl.setAttribute('y',y+3.5);
+    lbl.setAttribute('text-anchor','end');
+    lbl.setAttribute('font-family','Inconsolata,monospace'); lbl.setAttribute('font-size','14');
+    lbl.setAttribute('fill','var(--ink4)'); lbl.textContent=v.toFixed(0);
+    svg.appendChild(lbl);
+  }
+  // Base 100
+  const b100=document.createElementNS('http://www.w3.org/2000/svg','line');
+  b100.setAttribute('x1',PAD.left); b100.setAttribute('x2',PAD.left+cW);
+  const b100y=yS(100);
+  b100.setAttribute('y1',b100y); b100.setAttribute('y2',b100y);
+  b100.setAttribute('stroke','var(--border2)'); b100.setAttribute('stroke-width','1');
+  b100.setAttribute('stroke-dasharray','4,3'); svg.appendChild(b100);
+  // Étiquette base 100
+  const b100lbl=document.createElementNS('http://www.w3.org/2000/svg','text');
+  b100lbl.setAttribute('x',PAD.left-6); b100lbl.setAttribute('y',b100y-3);
+  b100lbl.setAttribute('text-anchor','end'); b100lbl.setAttribute('font-size','13');
+  b100lbl.setAttribute('font-family','Inconsolata,monospace'); b100lbl.setAttribute('fill','var(--ink4)');
+  b100lbl.textContent='100'; svg.appendChild(b100lbl);
+
+  // Axe X
+  const step=Math.max(1,Math.floor(n/6));
+  for(let i=0;i<n;i+=step){
+    const d=new Date(dates[i]);
+    const lbl=document.createElementNS('http://www.w3.org/2000/svg','text');
+    lbl.setAttribute('x',xS(i)); lbl.setAttribute('y',PAD.top+cH+18);
+    lbl.setAttribute('text-anchor','middle');
+    lbl.setAttribute('font-family','Inconsolata,monospace'); lbl.setAttribute('font-size','14');
+    lbl.setAttribute('fill','var(--ink4)');
+    lbl.textContent=d.toLocaleDateString('fr-FR',{month:'short',year:'2-digit'});
+    svg.appendChild(lbl);
+  }
+
+  function buildPath(series,color,dashed){
+    let d=''; let first=true;
+    series.forEach((v,i)=>{
+      if(v==null) return;
+      const x=xS(i),y=yS(v);
+      d+=first?`M${x.toFixed(1)},${y.toFixed(1)}`:`L${x.toFixed(1)},${y.toFixed(1)}`;
+      first=false;
+    });
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',d); path.setAttribute('fill','none');
+    path.setAttribute('stroke',color); path.setAttribute('stroke-width','2');
+    if(dashed) path.setAttribute('stroke-dasharray','6,3');
+    path.setAttribute('stroke-linejoin','round'); path.setAttribute('stroke-linecap','round');
+    svg.appendChild(path);
+  }
+
+  buildPath(benchmark,BT_COLORS.bench,true);
+  buildPath(portfolio,BT_COLORS.portfolio,false);
+
+  // Zone interactive
+  const ov=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  ov.setAttribute('x',PAD.left); ov.setAttribute('y',PAD.top);
+  ov.setAttribute('width',cW); ov.setAttribute('height',cH);
+  ov.setAttribute('fill','transparent'); ov.style.cursor='crosshair';
+  svg.appendChild(ov);
+
+  const ch=document.getElementById('bt-crosshair');
+  const tt=document.getElementById('bt-tooltip');
+
+  ov.addEventListener('mousemove',e=>{
+    const rect=wrap.getBoundingClientRect();
+    const mx=e.clientX-rect.left-PAD.left;
+    const idx=Math.round(Math.max(0,Math.min(n-1,(mx/cW)*(n-1))));
+    const x=xS(idx)+16;
+    ch.style.display='block'; ch.style.left=(x-1)+'px';
+    const pv=portfolio[idx]?.toFixed(2), bv=benchmark[idx]?.toFixed(2);
+    const d=new Date(dates[idx]).toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'});
+    tt.style.display='block';
+    const ttX=x+10+160>wrap.clientWidth?x-175:x+10;
+    tt.style.left=ttX+'px'; tt.style.top='20px';
+    const diff=pv&&bv?(parseFloat(pv)-parseFloat(bv)).toFixed(2):null;
+    const diffColor=diff>=0?'#4a7a5a':'#a05848';
+    tt.innerHTML=`
+      <div style="font-size:11px;color:var(--ink3);margin-bottom:6px;letter-spacing:0.06em">${d}</div>
+      <div class="bt-tt-row"><span style="color:${BT_COLORS.portfolio}">● Portefeuille</span><span>${pv??'—'}</span></div>
+      <div class="bt-tt-row"><span style="color:${BT_COLORS.bench}">● ${benchName}</span><span>${bv??'—'}</span></div>
+      ${diff!==null?`<div class="bt-tt-row" style="margin-top:4px;border-top:1px solid var(--border);padding-top:4px"><span>Écart</span><span style="color:${diffColor}">${diff>=0?'+':''}${diff}</span></div>`:''}`;
+  });
+  ov.addEventListener('mouseleave',()=>{ ch.style.display='none'; tt.style.display='none'; });
+
+  // Légende
+  const leg=document.getElementById('bt-legend');
+  const lastP=portfolio.filter(v=>v!=null).pop()?.toFixed(2);
+  const lastB=benchmark.filter(v=>v!=null).pop()?.toFixed(2);
+  const pColor=parseFloat(lastP)>=100?'#4a7a5a':'#a05848';
+  const bColor=parseFloat(lastB)>=100?'#4a7a5a':'#a05848';
+  leg.innerHTML=`
+    <div class="bt-legend-item">
+      <div class="bt-legend-line" style="background:${BT_COLORS.portfolio}"></div>
+      <span>Portefeuille</span>
+      <span class="bt-legend-val" style="color:${pColor}">${lastP}</span>
+    </div>
+    <div class="bt-legend-item">
+      <div class="bt-legend-line" style="background:${BT_COLORS.bench};opacity:0.7"></div>
+      <span>${benchName} (tirets)</span>
+      <span class="bt-legend-val" style="color:${bColor}">${lastB}</span>
+    </div>`;
+}
+
+loadData();
+</script>
+</body>
+</html>
